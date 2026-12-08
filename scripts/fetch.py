@@ -14,7 +14,7 @@ from collections import defaultdict
 
 BASE = "https://personal.connectapi.garmin.com"
 TOKEN_URL = BASE + "/personalapitoken-service/personal-api/personal-api-key/token"
-DAYS = 120
+DAYS = 182
 TODAY = dt.date.today()
 START = TODAY - dt.timedelta(days=DAYS - 1)
 
@@ -116,6 +116,14 @@ def fetch_real(key):
     for a, b in chunks(START, TODAY, 31):
         raw["sleep"] += find_daily(g.get(f"/sleep-service/sleep/dailySleepSummariesByDate?startDate={a}&endDate={b}"))
         raw["daily"] += find_daily(g.get(f"/usersummary-service/v2/dailysummaries?startDate={a}&endDate={b}"))
+    raw["calendar"] = []
+    for k in range(2):
+        mm = (TODAY.month - 1 + k) % 12
+        yy = TODAY.year + (TODAY.month - 1 + k) // 12
+        cal = g.get(f"/calendar-service/year/{yy}/month/{mm}")
+        if isinstance(cal, dict):
+            raw["calendar"] += cal.get("calendarItems") or []
+    log(f"Garmin-kalender: {len(raw['calendar'])} poster")
     raw["weight"] = find_daily(g.get(f"/weight-service/weight/range/{START}/{TODAY}?includeAll=true"))
     raw["zones"] = g.get("/biometric-service/heartRateZones/v2")
     raw["cycle"] = g.get(f"/periodichealth-service/menstrualcycle/dayview/{TODAY}?todayDate={TODAY}")
@@ -275,7 +283,21 @@ def normalise(raw):
         k, v = day_of(w), dget(w, "weight", "weightInGrams")
         if k and isinstance(v, (int, float)):
             weights[k] = round(v / 1000, 1) if v > 1000 else round(v, 1)
-    return build(acts, daily, hrv, sleep, cycle, max_hr, rest_hr, demo=False, weights=weights)
+    out = build(acts, daily, hrv, sleep, cycle, max_hr, rest_hr, demo=False, weights=weights)
+    planned = []
+    for it in raw.get("calendar") or []:
+        if str(it.get("itemType", "")).lower() != "workout":
+            continue
+        d = str(it.get("date") or "")[:10]
+        if not d:
+            continue
+        title = it.get("title") or it.get("workoutName") or "Pass"
+        tk = it.get("sportTypeKey") or dget(it, "sportType.sportTypeKey") or ""
+        dur = it.get("duration") or it.get("estimatedDurationInSecs")
+        planned.append({"date": d, "time": None, "title": title, "desc": "", "sport": sport_of(f"{tk} {title}"),
+                        "dur": round(dur) if isinstance(dur, (int, float)) and dur > 0 else None, "tss": None})
+    out["planned"] = planned
+    return out
 
 # ---------------------------------------------------------------- beräkningar
 def build(acts, daily, hrv, sleep, cycle, max_hr, rest_hr, demo, weights=None):
@@ -307,7 +329,7 @@ def build(acts, daily, hrv, sleep, cycle, max_hr, rest_hr, demo, weights=None):
     # Veckovolym per sport (12 veckor, måndag som veckostart)
     weeks = []
     monday = TODAY - dt.timedelta(days=TODAY.weekday())
-    for w in range(11, -1, -1):
+    for w in range(25, -1, -1):
         ws = monday - dt.timedelta(weeks=w)
         we = ws + dt.timedelta(days=6)
         row = {"week": ws.isoformat(), "load": 0, "hours": {}, "km": {}}
@@ -565,7 +587,7 @@ def main():
             log(f"TrainingPeaks gick inte att hämta ({type(e).__name__}) – fortsätter utan.")
     data["planned"] = [p for p in planned if p["date"] >= (TODAY - dt.timedelta(days=7)).isoformat()]
     data["week"] = week_overview(data["activities"], planned)
-    data["tp"] = bool(tp) or data["demo"]
+    data["tp"] = bool(tp) or bool(planned) or data["demo"]
     out = os.path.join(os.path.dirname(__file__), "..", "site", "data.enc.json")
     with open(out, "w") as f:
         json.dump(encrypt(data, pw), f)
