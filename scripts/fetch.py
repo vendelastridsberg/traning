@@ -116,9 +116,10 @@ def fetch_real(key):
     for a, b in chunks(START, TODAY, 31):
         raw["sleep"] += find_daily(g.get(f"/sleep-service/sleep/dailySleepSummariesByDate?startDate={a}&endDate={b}"))
         raw["daily"] += find_daily(g.get(f"/usersummary-service/v2/dailysummaries?startDate={a}&endDate={b}"))
+    raw["weight"] = find_daily(g.get(f"/weight-service/weight/range/{START}/{TODAY}?includeAll=true"))
     raw["zones"] = g.get("/biometric-service/heartRateZones/v2")
     raw["cycle"] = g.get(f"/periodichealth-service/menstrualcycle/dayview/{TODAY}?todayDate={TODAY}")
-    for k in ("hrv", "sleep", "daily"):
+    for k in ("hrv", "sleep", "daily", "weight"):
         keys = sorted(set().union(*[set(x.keys()) for x in raw[k]])) if raw[k] else []
         log(f"{k}: {len(raw[k])} poster")
     if isinstance(raw["cycle"], dict):
@@ -200,6 +201,9 @@ def normalise(raw):
             "deep": round((dget(d, "deepSleepSeconds", "deepSleepDurationInSeconds") or 0) / 3600, 2),
             "rem": round((dget(d, "remSleepSeconds", "remSleepInSeconds", "remSleepDurationInSeconds") or 0) / 3600, 2),
             "light": round((dget(d, "lightSleepSeconds", "lightSleepDurationInSeconds") or 0) / 3600, 2),
+            "need": dget(d, "sleepNeed.actual", "sleepNeed.baseline", "sleepNeed"),
+            "resp": dget(d, "averageRespirationValue"),
+            "sleepHr": dget(d, "avgHeartRate"),
         }
 
     rhr_vals = [v["rhr"] for v in daily.values() if v.get("rhr")]
@@ -241,6 +245,18 @@ def normalise(raw):
             "vo2": a.get("vO2MaxValue"),
             "kcal": a.get("calories"),
             "z": [round(a.get(f"hrTimeInZone_{i}") or 0) for i in range(1, 6)],
+            "cad": a.get("averageRunningCadenceInStepsPerMinute") or a.get("averageBikingCadenceInRevPerMinute"),
+            "gct": a.get("avgGroundContactTime"),
+            "vo": a.get("avgVerticalOscillation"),
+            "stride": a.get("avgStrideLength"),
+            "gap": a.get("avgGradeAdjustedSpeed"),
+            "swolf": a.get("averageSwolf"),
+            "maxPower": a.get("maxPower"),
+            "f1k": a.get("fastestSplit_1000"),
+            "f5k": a.get("fastestSplit_5000"),
+            "f10k": a.get("fastestSplit_10000"),
+            "fhm": a.get("fastestSplit_21098"),
+            "pr": bool(a.get("isPR")),
         })
     acts.sort(key=lambda x: x["start"], reverse=True)
 
@@ -254,10 +270,16 @@ def normalise(raw):
         }
         if not any(cycle.values()):
             cycle = None
-    return build(acts, daily, hrv, sleep, cycle, max_hr, rest_hr, demo=False)
+    weights = {}
+    for w in raw.get("weight") or []:
+        k, v = day_of(w), dget(w, "weight", "weightInGrams")
+        if k and isinstance(v, (int, float)):
+            weights[k] = round(v / 1000, 1) if v > 1000 else round(v, 1)
+    return build(acts, daily, hrv, sleep, cycle, max_hr, rest_hr, demo=False, weights=weights)
 
 # ---------------------------------------------------------------- beräkningar
-def build(acts, daily, hrv, sleep, cycle, max_hr, rest_hr, demo):
+def build(acts, daily, hrv, sleep, cycle, max_hr, rest_hr, demo, weights=None):
+    wt = weights or {}
     days = [(START + dt.timedelta(days=i)).isoformat() for i in range(DAYS)]
     load_by_day = defaultdict(float)
     for a in acts:
@@ -277,6 +299,8 @@ def build(acts, daily, hrv, sleep, cycle, max_hr, rest_hr, demo):
             "hrv": h.get("night"), "hrvWeek": h.get("week"), "hrvLow": h.get("low"), "hrvHigh": h.get("high"),
             "sleepH": s.get("hours"), "sleepScore": s.get("score"),
             "deep": s.get("deep"), "rem": s.get("rem"), "light": s.get("light"),
+            "need": round(s["need"] / 60, 2) if isinstance(s.get("need"), (int, float)) and s["need"] > 24 else s.get("need"),
+            "resp": s.get("resp"), "weight": wt.get(d),
             "rhr": y.get("rhr"), "stress": y.get("stress"), "bbHigh": y.get("bbHigh"), "bbLow": y.get("bbLow"),
         })
 
@@ -481,12 +505,17 @@ def demo_data():
                          "load": load, "loadEst": False, "te": round(rnd.uniform(2.4, 4.2), 1), "teAn": round(rnd.uniform(0.3, 2.5), 1),
                          "elev": round(rnd.uniform(20, 600)) if sport in ("Cykel", "Löpning") else None,
                          "vo2": round(52 + i / DAYS * 2 + rnd.uniform(-.4, .4), 1) if sport == "Löpning" else None, "kcal": round(dur2 / 60 * 10),
+                         "cad": rnd.randint(168, 178) if sport == "Löpning" else (rnd.randint(82, 92) if sport == "Cykel" else None),
+                         "gct": rnd.randint(235, 255) if sport == "Löpning" else None, "vo": round(rnd.uniform(8.2, 9.4), 1) if sport == "Löpning" else None,
+                         "stride": round(rnd.uniform(1.05, 1.2), 2) if sport == "Löpning" else None, "gap": speed, "swolf": rnd.randint(36, 42) if sport == "Sim" else None,
+                         "maxPower": None, "f1k": round(1000 / speed * .93) if sport == "Löpning" else None, "f5k": round(5000 / speed * .97) if sport == "Löpning" and dist2 >= 5000 else None,
+                         "f10k": round(10000 / speed) if sport == "Löpning" and dist2 >= 10000 else None, "fhm": None, "pr": False,
                          "z": [round(dur2 * w) for w in ((.15, .55, .2, .08, .02) if (i + aid) % 3 else (.1, .35, .25, .22, .08))]})
         base = 62 + i / DAYS * 4
         hrv[d.isoformat()] = {"night": round(base + rnd.uniform(-9, 8) - fatigue / 60), "week": round(base),
                               "low": round(base - 7), "high": round(base + 8), "status": "BALANCED"}
         h = rnd.uniform(6.4, 9.1)
-        sleep[d.isoformat()] = {"hours": round(h, 2), "score": round(min(98, 50 + h * 5 + rnd.uniform(-8, 6))),
+        sleep[d.isoformat()] = {"need": 8.2, "resp": round(rnd.uniform(13, 15), 1), "hours": round(h, 2), "score": round(min(98, 50 + h * 5 + rnd.uniform(-8, 6))),
                                 "deep": round(h * .19, 2), "rem": round(h * .23, 2), "light": round(h * .52, 2)}
         daily[d.isoformat()] = {"rhr": round(47 + rnd.uniform(-2, 3) + fatigue / 150), "stress": rnd.randint(18, 38),
                                 "bbHigh": rnd.randint(70, 100), "bbLow": rnd.randint(5, 30), "steps": rnd.randint(6000, 19000)}
@@ -497,7 +526,8 @@ def demo_data():
         for sport, dist, dur, tk in plan[d.weekday()]:
             titles = {"Sim": "Sim: 10x200 m tröskel", "Cykel": "Cykel: Z2 med 3x15 min sweetspot", "Löpning": "Löpning: lugn distans Z2", "Styrka": "Styrka: core + ben"}
             planned.append({"date": d.isoformat(), "time": None, "title": titles[sport], "desc": "Uppvärmning 15 min, huvuddel enligt titel, nedvarvning 10 min.", "sport": sport, "dur": dur, "tss": round(dur / 3600 * 60)})
-    out = build(acts, daily, hrv, sleep, {"day": 12, "phase": "Follikelfas", "length": 28}, 192, 48, demo=True)
+    weights = {(START + dt.timedelta(days=i)).isoformat(): round(64.5 - i * 0.008 + rnd.uniform(-.4, .4), 1) for i in range(0, DAYS, 3)}
+    out = build(acts, daily, hrv, sleep, {"day": 12, "phase": "Follikelfas", "length": 28}, 192, 48, demo=True, weights=weights)
     out["planned"] = planned
     return out
 

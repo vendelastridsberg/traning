@@ -23,7 +23,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 body{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
-.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+.wrap{max-width:1480px;margin:0 auto;padding:0 16px}
 header{padding:calc(18px + env(safe-area-inset-top)) 0 10px}
 .top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
 h1{font-size:28px;font-weight:800;letter-spacing:-.02em}
@@ -129,6 +129,32 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:34px}
 .prog .tot{font-size:26px;font-weight:800}
 .facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13.5px;margin-top:8px}
 .facts dt{color:var(--muted)}
+.cols{display:grid;gap:12px;grid-template-columns:1fr;margin-top:12px}
+.cols > .card{min-width:0}
+.k6{display:grid;gap:12px;grid-template-columns:repeat(2,1fr);margin-top:12px}
+table.wk{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+table.wk th{color:var(--muted);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.05em;text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}
+table.wk td{text-align:right;padding:8px;border-bottom:1px solid var(--line)}
+table.wk th:first-child,table.wk td:first-child{text-align:left}
+table.wk tr.now td{color:var(--accent);font-weight:700}
+.tblwrap{overflow-x:auto;margin-top:8px}
+.trend{font-size:12.5px;font-weight:700;margin-top:4px}
+.up{color:var(--good)}.down{color:var(--bad)}.flat{color:var(--muted)}
+@media(min-width:760px){.k6{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1100px){
+  .wrap{padding:0 32px}
+  h1{font-size:34px}
+  .cols{grid-template-columns:1fr 1fr}
+  .cols.c3{grid-template-columns:1fr 1fr 1fr}
+  .k6{grid-template-columns:repeat(6,1fr)}
+  .grid{grid-template-columns:repeat(4,1fr)}
+  .toprow{display:grid;grid-template-columns:minmax(380px,1fr) 1.4fr;gap:12px;align-items:stretch}
+  .toprow > .card{margin-top:0!important}
+  .chart{height:270px}.chart.tall{height:340px}
+  section{padding-top:30px}
+  nav{justify-content:flex-start}
+}
+@media(min-width:1400px){.grid{grid-template-columns:repeat(8,1fr)}}
 .linkish{background:none;border:0;color:var(--muted);font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer;margin-top:6px}
 </style>
 </head>
@@ -172,6 +198,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:34px}
   </nav>
 
   <section id="idag">
+    <div class="toprow">
     <div class="card hero">
       <div class="ring">
         <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" stroke="#243041" stroke-width="11" fill="none"/>
@@ -189,6 +216,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:34px}
       <div class="bar"><i id="wk-bar" style="width:0"></i></div>
       <div class="wtot" id="wk-tot"></div>
     </div>
+    </div>
     <div class="card" style="margin-top:12px" id="todaycard">
       <div class="label">Planerat idag</div>
       <div id="todayplan"></div>
@@ -204,6 +232,8 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:34px}
       <div class="card" id="racecard"><div class="label" id="racename">Ironman 2027</div><div class="big" id="k-race">–</div><div class="note" id="k-race-n"></div><button class="linkish" id="setrace">Ändra lopp och datum</button></div>
     </div>
     <button class="linkish hidden" id="showcycle">Visa cykelkortet igen</button>
+    <div class="label" style="margin-top:18px">Trender – senaste 7 dagarna mot 30 dagar</div>
+    <div class="k6" id="trends"></div>
   </section>
 
   <section id="kalmar">
@@ -240,31 +270,38 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:34px}
       <div class="chart tall"><canvas id="c-pmc"></canvas></div>
       <div class="legend"><span><i style="background:#38bdf8"></i>Fitness (CTL)</span><span><i style="background:#f472b6"></i>Trötthet (ATL)</span><span><i style="background:#fbbf24"></i>Form (TSB)</span><span><i style="background:#334155"></i>Dagsbelastning</span></div>
     </div>
-    <div class="grid" style="margin-top:12px">
+    <div class="k6">
       <div class="card"><div class="label">Ökningstakt</div><div class="big" id="k-ramp">–</div><div id="k-ramp-n"></div></div>
       <div class="card"><div class="label">Den här veckan</div><div class="big" id="k-wk">–</div><div class="note" id="k-wk-n"></div></div>
+      <div class="card"><div class="label">Akut/kronisk (ACWR)</div><div class="big" id="k-acwr">–</div><div id="k-acwr-n"></div></div>
+      <div class="card"><div class="label">Intensitetsfördelning</div><div class="big" id="k-pol">–</div><div class="note" id="k-pol-n"></div></div>
+      <div class="card"><div class="label">Träningsdagar</div><div class="big" id="k-days">–</div><div class="note" id="k-days-n"></div></div>
+      <div class="card"><div class="label">Följt planen</div><div class="big" id="k-comp">–</div><div class="note" id="k-comp-n"></div></div>
     </div>
-    <div class="card" style="margin-top:12px">
-      <div class="label">Timmar per vecka och sport</div>
-      <div class="chart"><canvas id="c-weeks"></canvas></div>
+    <div class="cols">
+      <div class="card"><div class="row"><div class="label">Per vecka och sport</div><div class="seg" id="wkunit"><button class="on" data-u="hours">Timmar</button><button data-u="km">Km</button></div></div><div class="chart"><canvas id="c-weeks"></canvas></div></div>
+      <div class="card"><div class="label">Längsta pass per vecka</div><div class="note">Långpassen är ryggraden i Ironmanträning.</div><div class="chart"><canvas id="c-long"></canvas></div></div>
     </div>
+    <div class="card" style="margin-top:12px"><div class="label">Veckosammanställning</div><div class="tblwrap"><table class="wk" id="wktable"></table></div></div>
   </section>
 
   <section id="aterhamtning">
     <h2>Återhämtning</h2>
+    <div class="cols">
     <div class="card">
       <div class="row"><div class="label">HRV mot ditt normalspann</div>
         <div class="seg" id="overlay"><button class="on" data-o="0">HRV</button><button data-o="1">+ belastning</button></div></div>
       <div class="chart"><canvas id="c-hrv"></canvas></div>
     </div>
-    <div class="card" style="margin-top:12px">
+    <div class="card">
       <div class="label">Sömn senaste 30 nätterna</div>
       <div class="chart"><canvas id="c-sleep"></canvas></div>
-      <div class="legend"><span><i style="background:#6366f1"></i>Djupsömn</span><span><i style="background:#38bdf8"></i>REM</span><span><i style="background:#334155"></i>Lätt</span><span><i style="background:#fbbf24"></i>Sömnpoäng</span></div>
+      <div class="legend"><span><i style="background:#6366f1"></i>Djupsömn</span><span><i style="background:#38bdf8"></i>REM</span><span><i style="background:#334155"></i>Lätt</span><span><i style="background:#fbbf24"></i>Sömnpoäng</span><span><i style="background:#eef2f7"></i>Sömnbehov</span></div>
     </div>
-    <div class="grid" style="margin-top:12px;grid-template-columns:1fr">
       <div class="card"><div class="label">Vilopuls och stress</div><div class="chart"><canvas id="c-rhr"></canvas></div></div>
       <div class="card"><div class="label">Body Battery (lägsta–högsta)</div><div class="chart"><canvas id="c-bb"></canvas></div></div>
+      <div class="card" id="weightcard"><div class="label">Vikt</div><div class="note" id="w-note"></div><div class="chart"><canvas id="c-weight"></canvas></div></div>
+      <div class="card"><div class="label">Andning under sömn</div><div class="note">En tydlig ökning kan vara tidigt tecken på sjukdom eller överbelastning.</div><div class="chart"><canvas id="c-resp"></canvas></div></div>
     </div>
   </section>
 
@@ -278,10 +315,17 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:34px}
 
   <section id="utveckling">
     <h2>Utveckling</h2>
+    <div class="cols">
     <div class="card"><div class="label">VO2max (från löppass)</div><div class="chart"><canvas id="c-vo2"></canvas></div></div>
-    <div class="card" style="margin-top:12px"><div class="label">Löpeffektivitet</div><div class="note">Meter per pulsslag i lugna löppass. Uppåt = du springer fortare på samma puls.</div><div class="chart"><canvas id="c-eff"></canvas></div></div>
-    <div class="card" style="margin-top:12px"><div class="label">Cykeleffektivitet</div><div class="note">Watt per pulsslag (eller km/h om watt saknas).</div><div class="chart"><canvas id="c-beff"></canvas></div></div>
-    <div class="grid g3" style="margin-top:12px" id="pbs"></div>
+    <div class="card"><div class="label">Löpeffektivitet</div><div class="note">Meter per pulsslag i lugna löppass. Uppåt = du springer fortare på samma puls.</div><div class="chart"><canvas id="c-eff"></canvas></div></div>
+    <div class="card"><div class="label">Cykeleffektivitet</div><div class="note">Watt per pulsslag (eller km/h om watt saknas).</div><div class="chart"><canvas id="c-beff"></canvas></div></div>
+    <div class="card"><div class="label">Cykelwatt</div><div class="note">Snittwatt och normaliserad watt (NP) per pass.</div><div class="chart"><canvas id="c-power"></canvas></div></div>
+    <div class="card"><div class="label">Simtempo och SWOLF</div><div class="note">Tempo per 100 m (lägre = snabbare) och SWOLF (lägre = effektivare).</div><div class="chart"><canvas id="c-swim"></canvas></div></div>
+    <div class="card"><div class="label">Löpteknik</div><div class="note">Kadens, markkontakttid och vertikal rörelse per löppass.</div><div class="chart"><canvas id="c-form"></canvas></div></div>
+    </div>
+    <div class="label" style="margin-top:18px">Snabbaste tider (senaste 120 dagarna)</div>
+    <div class="k6" id="splits"></div>
+    <div class="grid" style="margin-top:12px" id="pbs"></div>
   </section>
 
   <footer>Data från Garmin Connect Personal API · krypterad med ditt lösenord<br><button class="linkish" id="logout">Lås sidan</button></footer>
@@ -398,8 +442,8 @@ function render(){
   $("#k-wk").innerHTML = `${num(hrs(tw),1)}<small>h</small>`;
   $("#k-wk-n").textContent = `Förra veckan ${num(hrs(lw),1)} h · belastning ${tw.load} (${lw.load})`;
 
-  renderWeek(); renderKalmar();
-  renderPMC(90); renderWeeks(); renderHRV(false); renderSleep(); renderRHR(); renderActs(); renderDev();
+  renderWeek(); renderKalmar(); renderTrends(); renderLoadExtra();
+  renderPMC(90); renderWeeks("hours"); renderHRV(false); renderSleep(); renderRHR(); renderBody(); renderActs(); renderDev(); renderDev2();
 }
 
 function renderWeek(){
@@ -445,12 +489,13 @@ function renderPMC(days){
 }
 document.querySelectorAll("#range button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#range button").forEach(x=>x.classList.toggle("on",x===b)); renderPMC(+b.dataset.d);});
 
-function renderWeeks(){
-  const W = D.weeks;
-  const used = Object.keys(SPORTS).filter(s=>W.some(w=>w.hours[s]));
-  mk("#c-weeks",{type:"bar",data:{labels:W.map(w=>"v."+isoWeek(w.week)),datasets:used.map(s=>({label:s,data:W.map(w=>w.hours[s]||0),backgroundColor:SPORTS[s].c,borderRadius:3}))},
-    options:{plugins:{legend:{display:true,position:"bottom",labels:{boxWidth:10,boxHeight:10,useBorderRadius:true,borderRadius:3}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${num(c.raw,1)} h`}}},scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,title:{display:true,text:"timmar"}}}}});
+function renderWeeks(u){
+  const W = D.weeks, unit = u==="km" ? "km" : "h";
+  const used = Object.keys(SPORTS).filter(s=>W.some(w=>w[u][s]));
+  mk("#c-weeks",{type:"bar",data:{labels:W.map(w=>"v."+isoWeek(w.week)),datasets:used.map(s=>({label:s,data:W.map(w=>w[u][s]||0),backgroundColor:SPORTS[s].c,borderRadius:3}))},
+    options:{plugins:{legend:{display:true,position:"bottom",labels:{boxWidth:10,boxHeight:10,useBorderRadius:true,borderRadius:3}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${num(c.raw,1)} ${unit}`}}},scales:{x:{stacked:u!=="km",grid:{display:false}},y:{stacked:u!=="km",title:{display:true,text:u==="km"?"km":"timmar"}}}}});
 }
+document.querySelectorAll("#wkunit button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#wkunit button").forEach(x=>x.classList.toggle("on",x===b)); renderWeeks(b.dataset.u);});
 function isoWeek(d){ const x=new Date(d+"T12:00:00"); x.setDate(x.getDate()+3-(x.getDay()+6)%7); const w1=new Date(x.getFullYear(),0,4); return 1+Math.round(((x-w1)/864e5-3+(w1.getDay()+6)%7)/7); }
 
 function renderHRV(withLoad){
@@ -471,8 +516,9 @@ function renderSleep(){
     {type:"bar",label:"Djup",data:S.map(r=>r.deep),backgroundColor:"#6366f1",stack:"s"},
     {type:"bar",label:"REM",data:S.map(r=>r.rem),backgroundColor:"#38bdf8",stack:"s"},
     {type:"bar",label:"Lätt",data:S.map(r=>r.light||(r.sleepH!=null?r.sleepH-(r.deep||0)-(r.rem||0):null)),backgroundColor:"#334155",stack:"s",borderRadius:3},
-    {type:"line",label:"Poäng",data:S.map(r=>r.sleepScore),borderColor:"#fbbf24",yAxisID:"y1",pointRadius:2,pointBackgroundColor:"#fbbf24",spanGaps:true}]},
-    options:{plugins:{tooltip:{callbacks:{label:c=>c.dataset.label==="Poäng"?`Poäng: ${c.raw}`:`${c.dataset.label}: ${hm((c.raw||0)*3600)}`}}},scales:{x:{stacked:true,ticks:xTicks,grid:{display:false}},y:{stacked:true,title:{display:true,text:"timmar"}},y1:{position:"right",min:0,max:100,grid:{display:false}}}}});
+    {type:"line",label:"Poäng",data:S.map(r=>r.sleepScore),borderColor:"#fbbf24",yAxisID:"y1",pointRadius:2,pointBackgroundColor:"#fbbf24",spanGaps:true},
+    {type:"line",label:"Behov",data:S.map(r=>typeof r.need==="number"?r.need:null),borderColor:"#eef2f7",borderDash:[3,3],borderWidth:1.2,pointRadius:0,spanGaps:true}]},
+    options:{plugins:{tooltip:{callbacks:{label:c=>c.dataset.label==="Poäng"?`Poäng: ${c.raw}`:c.dataset.label==="Behov"?`Behov: ${hm((c.raw||0)*3600)}`:`${c.dataset.label}: ${hm((c.raw||0)*3600)}`}}},scales:{x:{stacked:true,ticks:xTicks,grid:{display:false}},y:{stacked:true,title:{display:true,text:"timmar"}},y1:{position:"right",min:0,max:100,grid:{display:false}}}}});
 }
 
 function renderRHR(){
@@ -603,6 +649,101 @@ function renderKalmar(){
     A.filter(a=>a.date>=ws&&a.date<=we&&a.z).forEach(a=>a.z.forEach((v,i)=>z[i]+=v/3600)); return z; });
   mk("#c-zones",{type:"bar",data:{labels:weeks.map(w=>"v."+isoWeek(w.week)),datasets:[0,1,2,3,4].map(i=>({label:"Zon "+(i+1),data:zw.map(z=>+z[i].toFixed(2)),backgroundColor:zc[i],borderRadius:2}))},
     options:{plugins:{legend:{display:true,position:"bottom",labels:{boxWidth:10,boxHeight:10}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${hm(c.raw*3600)}`}}},scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,title:{display:true,text:"timmar"}}}}});
+}
+
+
+// ---------- trender (Idag)
+const avgOf = (rows,k) => { const v=rows.map(r=>r[k]).filter(x=>typeof x==="number"); return v.length? v.reduce((a,b)=>a+b,0)/v.length : null; };
+function trendCard(label, now, base, unit, dec, goodUp, extra=""){
+  if(now==null) return `<div class="card"><div class="label">${label}</div><div class="big">–</div></div>`;
+  const diff = base!=null ? now-base : 0, pct = base ? diff/base*100 : 0;
+  const cls = (goodUp===null||Math.abs(pct)<2) ? "flat" : (diff>0)===goodUp ? "up" : "down";
+  const arrow = Math.abs(pct)<2 ? "→" : diff>0 ? "↑" : "↓";
+  return `<div class="card"><div class="label">${label}</div><div class="big">${num(now,dec)}<small>${unit}</small></div><div class="trend ${cls}">${arrow} ${base!=null?`${diff>0?"+":""}${num(diff,dec)} mot 30 d`:""}</div>${extra}</div>`;
+}
+function renderTrends(){
+  const S=D.series, w=S.slice(-7), m=S.slice(-30);
+  const need = avgOf(w,"need");
+  const wts = S.filter(r=>typeof r.weight==="number");
+  $("#trends").innerHTML = [
+    trendCard("HRV, snitt", avgOf(w,"hrv"), avgOf(m,"hrv"), "ms", 0, true),
+    trendCard("Vilopuls, snitt", avgOf(w,"rhr"), avgOf(m,"rhr"), "bpm", 0, false),
+    trendCard("Sömn, snitt", avgOf(w,"sleepH"), avgOf(m,"sleepH"), "h", 1, true, need&&typeof need==="number"?`<div class="note">Behov ca ${num(need,1)} h</div>`:""),
+    trendCard("Sömnpoäng", avgOf(w,"sleepScore"), avgOf(m,"sleepScore"), "", 0, true),
+    trendCard("Stress, snitt", avgOf(w,"stress"), avgOf(m,"stress"), "", 0, false),
+    wts.length ? trendCard("Vikt", wts[wts.length-1].weight, avgOf(wts.slice(-10),"weight"), "kg", 1, null) : trendCard("Body Battery max", avgOf(w,"bbHigh"), avgOf(m,"bbHigh"), "", 0, true),
+  ].join("");
+}
+
+// ---------- extra belastning
+function renderLoadExtra(){
+  const S=D.series, A=D.activities, t=S[S.length-1];
+  // ACWR
+  const acwr = t.ctl ? t.atl/t.ctl : null;
+  $("#k-acwr").textContent = acwr ? num(acwr,2) : "–";
+  $("#k-acwr-n").innerHTML = !acwr ? "" : acwr>1.5 ? `<span class="pill p-bad">Hög skaderisk</span>` : acwr>1.3 ? `<span class="pill p-warn">Var försiktig</span>` : acwr>=0.8 ? `<span class="pill p-good">Bra zon (0,8–1,3)</span>` : `<span class="pill p-mute">Låg – tappar form</span>`;
+  // Polarisering 4 v
+  const since = new Date(Date.now()-28*864e5).toLocaleDateString("sv-SE");
+  const z=[0,0,0,0,0]; A.filter(a=>a.date>=since&&a.z).forEach(a=>a.z.forEach((v,i)=>z[i]+=v));
+  const tot=z.reduce((a,b)=>a+b,0);
+  if(tot){ const low=(z[0]+z[1])/tot*100, mid=z[2]/tot*100, hi=(z[3]+z[4])/tot*100;
+    $("#k-pol").innerHTML = `${Math.round(low)}<small>% lugnt</small>`; $("#k-pol-n").textContent = `Z3 ${Math.round(mid)} % · Z4–5 ${Math.round(hi)} % (4 v)`; }
+  // träningsdagar
+  const days = new Set(A.filter(a=>a.date>=since).map(a=>a.date)).size;
+  $("#k-days").innerHTML = `${num(days/4,1)}<small>/vecka</small>`;
+  let streak=0; for(let i=S.length-1;i>=0;i--){ if(S[i].load>0) streak++; else if(i<S.length-1) break; }
+  $("#k-days-n").textContent = `${days} dagar senaste 4 v · ${streak} dagar i rad`;
+  // följt planen
+  const todayIso = new Date().toLocaleDateString("sv-SE");
+  const past = (D.planned||[]).filter(p=>p.date<todayIso && p.date>=new Date(Date.now()-7*864e5).toLocaleDateString("sv-SE"));
+  if(past.length){ const done = past.filter(p=>A.some(a=>a.date===p.date&&a.sport===p.sport)).length;
+    $("#k-comp").innerHTML = `${Math.round(done/past.length*100)}<small>%</small>`; $("#k-comp-n").textContent = `${done} av ${past.length} planerade pass senaste 7 d`; }
+  else { $("#k-comp").textContent="–"; $("#k-comp-n").textContent = D.tp ? "Inga planerade pass senaste veckan" : "Koppla TrainingPeaks för att se"; }
+  // längsta per vecka
+  const W=D.weeks;
+  const longest = sp => W.map(w=>{ const we=new Date(new Date(w.week+"T12:00:00").getTime()+6*864e5).toLocaleDateString("sv-SE");
+    const xs=A.filter(a=>a.sport===sp&&a.date>=w.week&&a.date<=we); return xs.length? +(Math.max(...xs.map(a=>a.dur))/3600).toFixed(2) : 0; });
+  mk("#c-long",{type:"bar",data:{labels:W.map(w=>"v."+isoWeek(w.week)),datasets:[["Cykel","#a3e635"],["Löpning","#fb923c"],["Sim","#38bdf8"]].map(([sp,c])=>({label:sp,data:longest(sp),backgroundColor:c,borderRadius:3}))},
+    options:{plugins:{legend:{display:true,position:"bottom",labels:{boxWidth:10,boxHeight:10}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${hm(c.raw*3600)}`}}},scales:{x:{grid:{display:false}},y:{title:{display:true,text:"timmar"}}}}});
+  // veckotabell
+  const rows = W.slice(-10).reverse().map((w,i)=>{ const we=new Date(new Date(w.week+"T12:00:00").getTime()+6*864e5).toLocaleDateString("sv-SE");
+    const sr=S.filter(r=>r.d>=w.week&&r.d<=we); const h=Object.values(w.hours).reduce((a,b)=>a+b,0);
+    const n=A.filter(a=>a.date>=w.week&&a.date<=we).length;
+    return `<tr class="${i===0?"now":""}"><td>v.${isoWeek(w.week)}</td><td>${num(h,1)} h</td><td>${n}</td><td>${num(w.km["Sim"]||0,1)}</td><td>${num(w.km["Cykel"]||0,0)}</td><td>${num(w.km["Löpning"]||0,1)}</td><td>${w.load}</td><td>${num(avgOf(sr,"hrv"))}</td><td>${num(avgOf(sr,"rhr"))}</td><td>${num(avgOf(sr,"sleepH"),1)}</td></tr>`; }).join("");
+  $("#wktable").innerHTML = `<tr><th>Vecka</th><th>Tid</th><th>Pass</th><th>Sim km</th><th>Cykel km</th><th>Löp km</th><th>Belastn.</th><th>HRV</th><th>Vilopuls</th><th>Sömn h</th></tr>${rows}`;
+}
+
+// ---------- kropp
+function renderBody(){
+  const S=D.series.slice(-90), L=S.map(r=>fmtD(r.d,{day:"numeric",month:"short"}));
+  const w=S.map(r=>typeof r.weight==="number"?r.weight:null);
+  const hasW = w.some(v=>v!=null);
+  $("#weightcard").classList.toggle("hidden", !hasW);
+  if(hasW){ const v=w.filter(x=>x!=null); $("#w-note").textContent = `Senast ${num(v[v.length-1],1)} kg · ${v.length} vägningar senaste 90 d`;
+    mk("#c-weight",{type:"line",data:{labels:L,datasets:[{data:w,borderColor:"#c084fc",pointRadius:2,pointBackgroundColor:"#c084fc",spanGaps:true}]},options:{scales:{x:{ticks:xTicks,grid:{display:false}},y:{title:{display:true,text:"kg"}}}}}); }
+  const S30=D.series.slice(-45);
+  mk("#c-resp",{type:"line",data:{labels:S30.map(r=>fmtD(r.d,{day:"numeric",month:"short"})),datasets:[{data:S30.map(r=>r.resp),borderColor:"#38bdf8",spanGaps:true,pointRadius:1.5}]},options:{scales:{x:{ticks:xTicks,grid:{display:false}},y:{title:{display:true,text:"andetag/min"}}}}});
+}
+
+// ---------- utveckling 2
+function renderDev2(){
+  const A=[...D.activities].reverse(), lbl=a=>fmtD(a.date,{day:"numeric",month:"short"});
+  const bikes=A.filter(a=>a.sport==="Cykel"&&(a.power||a.np));
+  mk("#c-power",{type:"line",data:{labels:bikes.map(lbl),datasets:[{label:"Snitt",data:bikes.map(a=>a.power),borderColor:"#a3e635",pointRadius:2,pointBackgroundColor:"#a3e635"},{label:"NP",data:bikes.map(a=>a.np),borderColor:"#eef2f7",borderDash:[4,3],borderWidth:1.5,spanGaps:true}]},
+    options:{plugins:{legend:{display:true,position:"bottom",labels:{boxWidth:10,boxHeight:2}}},scales:{x:{ticks:xTicks,grid:{display:false}},y:{title:{display:true,text:"W"}}}}});
+  const swims=A.filter(a=>a.sport==="Sim"&&a.speed&&a.dist>=400);
+  mk("#c-swim",{type:"line",data:{labels:swims.map(lbl),datasets:[{label:"Tempo /100 m",data:swims.map(a=>+(100/a.speed).toFixed(1)),borderColor:"#38bdf8",pointRadius:2,pointBackgroundColor:"#38bdf8"},{label:"SWOLF",data:swims.map(a=>a.swolf),borderColor:"#94a3b8",borderWidth:1.5,yAxisID:"y1",spanGaps:true}]},
+    options:{plugins:{legend:{display:true,position:"bottom",labels:{boxWidth:10,boxHeight:2}},tooltip:{callbacks:{label:c=>c.datasetIndex===0?`${Math.floor(c.raw/60)}:${String(Math.round(c.raw%60)).padStart(2,"0")} /100 m`:`SWOLF ${c.raw}`}}},scales:{x:{ticks:xTicks,grid:{display:false}},y:{reverse:true,ticks:{callback:v=>`${Math.floor(v/60)}:${String(Math.round(v%60)).padStart(2,"0")}`}},y1:{position:"right",grid:{display:false}}}}});
+  const runs=A.filter(a=>a.sport==="Löpning"&&(a.cad||a.gct));
+  mk("#c-form",{type:"line",data:{labels:runs.map(lbl),datasets:[{label:"Kadens (steg/min)",data:runs.map(a=>a.cad?Math.round(a.cad):null),borderColor:"#fb923c",pointRadius:2,pointBackgroundColor:"#fb923c",spanGaps:true},{label:"Markkontakt (ms)",data:runs.map(a=>a.gct?Math.round(a.gct):null),borderColor:"#f472b6",borderWidth:1.5,yAxisID:"y1",spanGaps:true},{label:"Vertikal rörelse (cm)",data:runs.map(a=>a.vo),borderColor:"#94a3b8",borderWidth:1.5,yAxisID:"y2",spanGaps:true,hidden:true}]},
+    options:{plugins:{legend:{display:true,position:"bottom",labels:{boxWidth:10,boxHeight:2}}},scales:{x:{ticks:xTicks,grid:{display:false}},y:{title:{display:true,text:"steg/min"}},y1:{position:"right",grid:{display:false}},y2:{display:false}}}});
+  // snabbaste splittider
+  const t = s => `${Math.floor(s/3600)?Math.floor(s/3600)+":":""}${String(Math.floor(s%3600/60)).padStart(Math.floor(s/3600)?2:1,"0")}:${String(Math.round(s%60)).padStart(2,"0")}`;
+  const best = (k,l) => { const xs=A.filter(a=>a[k]); if(!xs.length) return ""; const b=xs.reduce((m,a)=>a[k]<m[k]?a:m);
+    return `<div class="card"><div class="label">${l}</div><div class="big" style="font-size:24px">${t(b[k])}</div><div class="note">${fmtD(b.date)}</div></div>`; };
+  const swim100 = (()=>{ const xs=A.filter(a=>a.sport==="Sim"&&a.speed&&a.dist>=1000); if(!xs.length) return ""; const b=xs.reduce((m,a)=>a.speed>m.speed?a:m); return `<div class="card"><div class="label">Bästa simtempo (1000 m+)</div><div class="big" style="font-size:24px">${paceStr(b).replace(" /100 m","")}<small>/100 m</small></div><div class="note">${fmtD(b.date)}</div></div>`; })();
+  const bikeNP = (()=>{ const xs=A.filter(a=>a.sport==="Cykel"&&(a.np||a.power)&&a.dur>=3600); if(!xs.length) return ""; const b=xs.reduce((m,a)=>(a.np||a.power)>(m.np||m.power)?a:m); return `<div class="card"><div class="label">Högsta watt (1 h+)</div><div class="big" style="font-size:24px">${b.np||b.power}<small>W</small></div><div class="note">${fmtD(b.date)}</div></div>`; })();
+  $("#splits").innerHTML = (best("f1k","1 km")+best("f5k","5 km")+best("f10k","10 km")+best("fhm","Halvmaraton")+swim100+bikeNP) || `<div class="empty">Inga splittider än</div>`;
 }
 
 // ---------- nav-markering
