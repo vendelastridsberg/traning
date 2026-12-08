@@ -116,14 +116,6 @@ def fetch_real(key):
     for a, b in chunks(START, TODAY, 31):
         raw["sleep"] += find_daily(g.get(f"/sleep-service/sleep/dailySleepSummariesByDate?startDate={a}&endDate={b}"))
         raw["daily"] += find_daily(g.get(f"/usersummary-service/v2/dailysummaries?startDate={a}&endDate={b}"))
-    raw["calendar"] = []
-    for k in range(2):
-        mm = (TODAY.month - 1 + k) % 12
-        yy = TODAY.year + (TODAY.month - 1 + k) // 12
-        cal = g.get(f"/calendar-service/year/{yy}/month/{mm}")
-        if isinstance(cal, dict):
-            raw["calendar"] += cal.get("calendarItems") or []
-    log(f"Garmin-kalender: {len(raw['calendar'])} poster")
     raw["weight"] = find_daily(g.get(f"/weight-service/weight/range/{START}/{TODAY}?includeAll=true"))
     raw["zones"] = g.get("/biometric-service/heartRateZones/v2")
     raw["cycle"] = g.get(f"/periodichealth-service/menstrualcycle/dayview/{TODAY}?todayDate={TODAY}")

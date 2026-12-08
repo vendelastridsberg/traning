@@ -215,6 +215,7 @@ table.wk tr.now td{color:var(--accent);font-weight:700}
       <div class="week" id="week"></div>
       <div class="bar"><i id="wk-bar" style="width:0"></i></div>
       <div class="wtot" id="wk-tot"></div>
+      <div class="note hidden" id="wk-noplan" style="margin-top:8px">Planerade pass syns här när TrainingPeaks-länken är inlagd.</div>
     </div>
     </div>
     <div class="card" style="margin-top:12px" id="todaycard">
@@ -466,8 +467,10 @@ function renderWeek(){
       else chips.push(`<div class="chip ${past?"missed":"plan"}" title="${esc(p.title)}">${icon(p.sport).i}</div>`); });
     done.forEach(a=>chips.push(`<div class="chip done" style="background:${icon(a.sport).c}33" title="${esc(a.name)}">${icon(a.sport).i}</div>`));
     const n = new Date(day.d+"T12:00:00");
-    return `<div class="wd ${day.d===todayIso?"today":""}"><div class="n">${n.toLocaleDateString("sv-SE",{weekday:"short"}).replace(".","")}<b>${n.getDate()}</b></div>${chips.join("")||'<span class="note">vila</span>'}</div>`;
+    const empty = (day.d>todayIso && !D.tp) ? '<span class="note">–</span>' : '<span class="note">vila</span>';
+    return `<div class="wd ${day.d===todayIso?"today":""}"><div class="n">${n.toLocaleDateString("sv-SE",{weekday:"short"}).replace(".","")}<b>${n.getDate()}</b></div>${chips.join("")||empty}</div>`;
   }).join("");
+  $("#wk-noplan").classList.toggle("hidden", !!D.tp);
   const doneS = W.reduce((t,d)=>t+d.done.reduce((x,a)=>x+a.dur,0),0);
   const planS = W.reduce((t,d)=>t+d.plan.reduce((x,p)=>x+(p.dur||0),0),0);
   const bySport = {}; W.forEach(d=>d.done.forEach(a=>bySport[a.sport]=(bySport[a.sport]||0)+a.dur));
