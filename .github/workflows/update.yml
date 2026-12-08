@@ -2,8 +2,8 @@ name: Uppdatera träningsdata
 
 on:
   schedule:
-    # Varje timme kl. 05–23 svensk vintertid (04–22 UTC). Minut 7 för att undvika kö vid heltimme.
-    - cron: "7 4-22 * * *"
+    # Varje timme kl. 05–23 svensk vintertid (04–22 UTC). Minut 23 för att undvika kö vid heltimme.
+    - cron: "23 4-22 * * *"
   workflow_dispatch: {}   # "Run workflow"-knappen = hämta nu
   push:
     branches: [main]
