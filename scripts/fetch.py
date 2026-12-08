@@ -110,8 +110,6 @@ def fetch_real(key):
             break
         start += 100
     log(f"Pass: {len(raw['activities'])}")
-    if raw["activities"]:
-        log("  pass-fält: " + ", ".join(sorted(raw["activities"][0].keys())))
 
     for a, b in chunks(START, TODAY, 28):
         raw["hrv"] += find_daily(g.get(f"/hrv-service/hrv/daily/{a}/{b}"))
@@ -122,12 +120,9 @@ def fetch_real(key):
     raw["cycle"] = g.get(f"/periodichealth-service/menstrualcycle/dayview/{TODAY}?todayDate={TODAY}")
     for k in ("hrv", "sleep", "daily"):
         keys = sorted(set().union(*[set(x.keys()) for x in raw[k]])) if raw[k] else []
-        log(f"{k}: {len(raw[k])} poster, fält: {', '.join(keys)}")
-        # Struktur för nästlade fält (bara namn, aldrig värden)
-        for x in raw[k][-1:]:
-            for kk, vv in x.items():
-                if isinstance(vv, dict):
-                    log(f"  {k}.{kk}: {', '.join(sorted(vv.keys()))}")
+        log(f"{k}: {len(raw[k])} poster")
+    if isinstance(raw["cycle"], dict):
+        log("cykel-fält: " + ", ".join(sorted(raw["cycle"].keys())))
     return normalise(raw)
 
 # ---------------------------------------------------------------- normalisering
@@ -173,11 +168,11 @@ def normalise(raw):
         if not k:
             continue
         daily[k] = {
-            "rhr": dget(d, "restingHeartRate", "restingHeartRateValue"),
-            "stress": dget(d, "averageStressLevel", "stressQualifierAvg"),
-            "bbHigh": dget(d, "bodyBatteryHighestValue", "bodyBattery.highest"),
-            "bbLow": dget(d, "bodyBatteryLowestValue", "bodyBattery.lowest"),
-            "steps": dget(d, "totalSteps", "steps"),
+            "rhr": dget(d, "heartRate.restingValue", "restingHeartRate", "restingHeartRateValue"),
+            "stress": dget(d, "stress.avgLevel", "averageStressLevel"),
+            "bbHigh": dget(d, "bodyBattery.maxValue", "bodyBatteryHighestValue"),
+            "bbLow": dget(d, "bodyBattery.minValue", "bodyBatteryLowestValue"),
+            "steps": dget(d, "movement.steps", "totalSteps"),
         }
     hrv = {}
     for d in raw["hrv"]:
