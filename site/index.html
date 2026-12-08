@@ -336,7 +336,7 @@ function render(){
   $("#showcycle").onclick = ()=>{ store.del("tr_hidecycle"); render(); };
 
   // Nedräkning
-  const rd = store.get("tr_racedate"), rn = store.get("tr_racename") || "Ironman 2027";
+  const rd = store.get("tr_racedate") || "2027-08-21", rn = store.get("tr_racename") || "Ironman Kalmar 2027";
   $("#racename").textContent = rn;
   if(rd){ const days = Math.ceil((new Date(rd+"T07:00:00") - new Date())/864e5);
     $("#k-race").innerHTML = days>=0 ? `${days}<small>dagar</small>` : "Klart! 🎉"; $("#k-race-n").textContent = fmtD(rd,{day:"numeric",month:"long",year:"numeric"}) + (days>0?` · ${Math.floor(days/7)} veckor`:""); }
