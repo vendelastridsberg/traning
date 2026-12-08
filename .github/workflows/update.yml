@@ -33,6 +33,7 @@ jobs:
         env:
           GARMIN_API_KEY: ${{ secrets.GARMIN_API_KEY }}
           DATA_PASSWORD: ${{ secrets.DATA_PASSWORD }}
+          TP_ICAL_URL: ${{ secrets.TP_ICAL_URL }}
         run: python scripts/fetch.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

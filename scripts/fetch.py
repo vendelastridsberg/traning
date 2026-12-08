@@ -127,10 +127,10 @@ def fetch_real(key):
 
 # ---------------------------------------------------------------- normalisering
 SPORT = {
-    "Sim": ("swim",),
-    "Cykel": ("cycl", "bik", "ride", "gravel", "spinning"),
-    "Löpning": ("run", "treadmill"),
-    "Styrka": ("strength", "weight", "hiit"),
+    "Sim": ("swim", "sim"),
+    "Cykel": ("cycl", "bik", "ride", "gravel", "spinning", "cykel"),
+    "Löpning": ("run", "treadmill", "löp", "jogg"),
+    "Styrka": ("strength", "weight", "hiit", "styrka", "gym"),
 }
 
 def sport_of(type_key):
@@ -355,6 +355,100 @@ def compute_readiness(series):
     score = round(avg(parts)) if parts else None
     return {"score": score, "reasons": reasons[:4]}
 
+# ---------------------------------------------------------------- TrainingPeaks (kalenderflöde .ics)
+import re
+
+def _ics_unescape(s):
+    return s.replace("\\n", "\n").replace("\\N", "\n").replace("\\,", ",").replace("\\;", ";").replace("\\\\", "\\")
+
+def _dur_from_text(text):
+    """Letar planerad tid i titel/beskrivning: 1:30:00, 1:30, 90 min, 1.5 h, 1h30."""
+    t = text.lower()
+    m = re.search(r"(?:planned|planerad|time|tid|duration)[^0-9]{0,20}(\d{1,2}):(\d{2})(?::(\d{2}))?", t)
+    if m:
+        return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + int(m.group(3) or 0)
+    m = re.search(r"\b(\d{1,2}):(\d{2}):(\d{2})\b", t)
+    if m:
+        return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + int(m.group(3))
+    m = re.search(r"\b(\d{1,2})\s*h\s*(\d{1,2})\b", t)
+    if m:
+        return int(m.group(1)) * 3600 + int(m.group(2)) * 60
+    m = re.search(r"\b(\d+(?:[.,]\d+)?)\s*(?:h|hr|hrs|hours|tim)\b", t)
+    if m:
+        return round(float(m.group(1).replace(",", ".")) * 3600)
+    m = re.search(r"\b(\d{2,3})\s*(?:min|mins|minutes|minuter)\b", t)
+    if m:
+        return int(m.group(1)) * 60
+    return None
+
+def _tss_from_text(text):
+    m = re.search(r"\btss[^0-9]{0,10}(\d{1,3})", text.lower())
+    return int(m.group(1)) if m else None
+
+def _parse_dt(val):
+    v = val.strip()
+    if len(v) == 8:
+        return dt.date(int(v[:4]), int(v[4:6]), int(v[6:8])), None
+    d = dt.datetime.strptime(v[:15], "%Y%m%dT%H%M%S")
+    if v.endswith("Z"):
+        d = d.replace(tzinfo=dt.timezone.utc).astimezone(dt.timezone(dt.timedelta(hours=1)))
+    return d.date(), d
+
+def fetch_trainingpeaks(url):
+    if url.startswith("webcal://"):
+        url = "https://" + url[len("webcal://"):]
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 traning-dashboard"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        raw = r.read().decode("utf-8", "replace")
+    lines = []
+    for line in raw.splitlines():
+        if line[:1] in (" ", "\t") and lines:
+            lines[-1] += line[1:]
+        else:
+            lines.append(line)
+    events, cur = [], None
+    for line in lines:
+        if line == "BEGIN:VEVENT":
+            cur = {}
+        elif line == "END:VEVENT" and cur is not None:
+            events.append(cur); cur = None
+        elif cur is not None and ":" in line:
+            k, v = line.split(":", 1)
+            cur[k.split(";")[0]] = v
+    out = []
+    for e in events:
+        if "DTSTART" not in e:
+            continue
+        day, start = _parse_dt(e["DTSTART"])
+        title = _ics_unescape(e.get("SUMMARY", "")).strip()
+        desc = _ics_unescape(e.get("DESCRIPTION", "")).strip()
+        dur = None
+        if start and "DTEND" in e:
+            _, end = _parse_dt(e["DTEND"])
+            if end and end > start:
+                dur = int((end - start).total_seconds())
+        dur = _dur_from_text(title + "\n" + desc) or dur
+        out.append({
+            "date": day.isoformat(), "time": start.strftime("%H:%M") if start else None,
+            "title": title, "desc": desc[:600], "sport": sport_of(title + " " + desc[:80]),
+            "dur": dur, "tss": _tss_from_text(desc),
+        })
+    out.sort(key=lambda x: (x["date"], x["time"] or ""))
+    log(f"TrainingPeaks: {len(out)} planerade pass")
+    return out
+
+def week_overview(acts, planned):
+    monday = TODAY - dt.timedelta(days=TODAY.weekday())
+    days = []
+    for i in range(7):
+        d = (monday + dt.timedelta(days=i)).isoformat()
+        days.append({
+            "d": d,
+            "done": [{"sport": a["sport"], "dur": a["dur"], "dist": a["dist"], "name": a["name"], "load": a["load"]} for a in acts if a["date"] == d],
+            "plan": [p for p in planned if p["date"] == d],
+        })
+    return days
+
 # ---------------------------------------------------------------- exempeldata
 def demo_data():
     rnd = random.Random(7)
@@ -395,7 +489,15 @@ def demo_data():
         daily[d.isoformat()] = {"rhr": round(47 + rnd.uniform(-2, 3) + fatigue / 150), "stress": rnd.randint(18, 38),
                                 "bbHigh": rnd.randint(70, 100), "bbLow": rnd.randint(5, 30), "steps": rnd.randint(6000, 19000)}
     acts.sort(key=lambda x: x["start"], reverse=True)
-    return build(acts, daily, hrv, sleep, {"day": 12, "phase": "Follikelfas", "length": 28}, 192, 48, demo=True)
+    planned = []
+    for i in range(-6, 15):
+        d = TODAY + dt.timedelta(days=i)
+        for sport, dist, dur, tk in plan[d.weekday()]:
+            titles = {"Sim": "Sim: 10x200 m tröskel", "Cykel": "Cykel: Z2 med 3x15 min sweetspot", "Löpning": "Löpning: lugn distans Z2", "Styrka": "Styrka: core + ben"}
+            planned.append({"date": d.isoformat(), "time": None, "title": titles[sport], "desc": "Uppvärmning 15 min, huvuddel enligt titel, nedvarvning 10 min.", "sport": sport, "dur": dur, "tss": round(dur / 3600 * 60)})
+    out = build(acts, daily, hrv, sleep, {"day": 12, "phase": "Follikelfas", "length": 28}, 192, 48, demo=True)
+    out["planned"] = planned
+    return out
 
 # ---------------------------------------------------------------- kryptering
 def encrypt(payload: dict, password: str) -> dict:
@@ -422,6 +524,16 @@ def main():
     else:
         log("GARMIN_API_KEY saknas – skriver exempeldata.")
         data = demo_data()
+    tp = os.environ.get("TP_ICAL_URL")
+    planned = data.get("planned") or []
+    if tp:
+        try:
+            planned = fetch_trainingpeaks(tp.strip())
+        except Exception as e:  # noqa
+            log(f"TrainingPeaks gick inte att hämta ({type(e).__name__}) – fortsätter utan.")
+    data["planned"] = [p for p in planned if p["date"] >= (TODAY - dt.timedelta(days=7)).isoformat()]
+    data["week"] = week_overview(data["activities"], planned)
+    data["tp"] = bool(tp) or data["demo"]
     out = os.path.join(os.path.dirname(__file__), "..", "site", "data.enc.json")
     with open(out, "w") as f:
         json.dump(encrypt(data, pw), f)

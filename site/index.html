@@ -90,6 +90,25 @@ input{background:var(--panel2);border:1px solid var(--line);color:var(--text);bo
 footer{color:var(--muted);font-size:12px;text-align:center;margin-top:34px}
 .hidden{display:none!important}
 .count{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+.wd{background:var(--panel2);border-radius:12px;padding:8px 4px 9px;text-align:center;min-height:104px;display:flex;flex-direction:column;gap:5px;align-items:center;border:1px solid transparent}
+.wd.today{border-color:var(--accent)}
+.wd .n{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase}
+.wd .n b{display:block;font-size:15px;color:var(--text)}
+.wd .chip{width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;position:relative}
+.wd .chip.plan{border:1.5px dashed var(--line);opacity:.75}
+.wd .chip.done:after{content:"✓";position:absolute;right:-5px;bottom:-5px;font-size:9px;background:var(--good);color:#0b0f14;border-radius:50%;width:13px;height:13px;line-height:13px;font-weight:900}
+.wd .chip.missed{opacity:.45;border:1.5px dashed var(--bad)}
+.bar{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#ffb199);border-radius:99px}
+.wtot{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--muted)}
+.wtot b{color:var(--text);font-size:15px}
+.plan-item{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.plan-item:first-child{border-top:0}
+.plan-item .t{flex:1;min-width:0}
+.plan-item .t b{display:block}
+.plan-item .t p{color:var(--muted);font-size:12.5px;white-space:pre-line;margin-top:3px}
+.plan-item .when{font-size:12px;color:var(--muted);font-weight:700;width:52px;flex:none;text-transform:uppercase}
 .linkish{background:none;border:0;color:var(--muted);font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer;margin-top:6px}
 </style>
 </head>
@@ -144,6 +163,16 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:34px}
         <ul class="reasons" id="reasons"></ul>
       </div>
     </div>
+    <div class="card" style="margin-top:12px" id="weekcard">
+      <div class="row"><div class="label">Veckan</div><div class="note" id="wk-range"></div></div>
+      <div class="week" id="week"></div>
+      <div class="bar"><i id="wk-bar" style="width:0"></i></div>
+      <div class="wtot" id="wk-tot"></div>
+    </div>
+    <div class="card" style="margin-top:12px" id="todaycard">
+      <div class="label">Planerat idag</div>
+      <div id="todayplan"></div>
+    </div>
     <div class="grid" style="margin-top:12px">
       <div class="card"><div class="label">Sömn i natt</div><div class="big" id="k-sleep">–</div><div class="note" id="k-sleep-n"></div></div>
       <div class="card"><div class="label">HRV i natt</div><div class="big" id="k-hrv">–</div><div id="k-hrv-n"></div></div>
@@ -195,6 +224,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:34px}
 
   <section id="pass">
     <h2>Pass</h2>
+    <div class="card" id="upcard" style="margin-bottom:12px"><div class="label">Kommande från TrainingPeaks</div><div id="upcoming"></div></div>
     <div class="row" style="margin-bottom:10px"><div class="seg" id="sportf"></div></div>
     <div class="acts" id="acts"></div>
     <button class="btn" id="more" style="margin-top:10px;width:100%">Visa fler</button>
@@ -322,7 +352,40 @@ function render(){
   $("#k-wk").innerHTML = `${num(hrs(tw),1)}<small>h</small>`;
   $("#k-wk-n").textContent = `Förra veckan ${num(hrs(lw),1)} h · belastning ${tw.load} (${lw.load})`;
 
+  renderWeek();
   renderPMC(90); renderWeeks(); renderHRV(false); renderSleep(); renderRHR(); renderActs(); renderDev();
+}
+
+function renderWeek(){
+  const W = D.week || [], todayIso = new Date().toLocaleDateString("sv-SE");
+  if(!W.length){ $("#weekcard").classList.add("hidden"); return; }
+  $("#wk-range").textContent = `v.${isoWeek(W[0].d)} · ${fmtD(W[0].d,{day:"numeric",month:"short"})}–${fmtD(W[6].d,{day:"numeric",month:"short"})}`;
+  const icon = s => (SPORTS[s]||SPORTS["Övrigt"]);
+  $("#week").innerHTML = W.map(day=>{
+    const past = day.d < todayIso, chips = [];
+    const done = [...day.done];
+    day.plan.forEach(p=>{ const i = done.findIndex(a=>a.sport===p.sport);
+      if(i>=0){ const a=done.splice(i,1)[0]; chips.push(`<div class="chip done" style="background:${icon(a.sport).c}33" title="${esc(p.title)}">${icon(a.sport).i}</div>`); }
+      else chips.push(`<div class="chip ${past?"missed":"plan"}" title="${esc(p.title)}">${icon(p.sport).i}</div>`); });
+    done.forEach(a=>chips.push(`<div class="chip done" style="background:${icon(a.sport).c}33" title="${esc(a.name)}">${icon(a.sport).i}</div>`));
+    const n = new Date(day.d+"T12:00:00");
+    return `<div class="wd ${day.d===todayIso?"today":""}"><div class="n">${n.toLocaleDateString("sv-SE",{weekday:"short"}).replace(".","")}<b>${n.getDate()}</b></div>${chips.join("")||'<span class="note">vila</span>'}</div>`;
+  }).join("");
+  const doneS = W.reduce((t,d)=>t+d.done.reduce((x,a)=>x+a.dur,0),0);
+  const planS = W.reduce((t,d)=>t+d.plan.reduce((x,p)=>x+(p.dur||0),0),0);
+  const bySport = {}; W.forEach(d=>d.done.forEach(a=>bySport[a.sport]=(bySport[a.sport]||0)+a.dur));
+  $("#wk-bar").style.width = planS ? Math.min(100, doneS/planS*100)+"%" : (doneS?"100%":"0");
+  $("#wk-tot").innerHTML = `<span><b>${hm(doneS)}</b>${planS?` av ${hm(planS)} planerat`:" genomfört"}</span>` +
+    Object.entries(bySport).map(([s,v])=>`<span>${icon(s).i} <b>${hm(v)}</b></span>`).join("");
+  // Idag + kommande
+  const tp = D.planned || [];
+  const today = tp.filter(p=>p.date===todayIso);
+  const item = p => `<div class="plan-item"><div class="when">${p.date===todayIso?"Idag":fmtD(p.date,{weekday:"short",day:"numeric"})}${p.time?`<br>${p.time}`:""}</div><div class="t"><b>${icon(p.sport).i} ${esc(p.title)}</b><p>${[p.dur?hm(p.dur):"",p.tss?`TSS ${p.tss}`:""].filter(Boolean).join(" · ")}${p.desc?"\n"+esc(p.desc.slice(0,220)):""}</p></div></div>`;
+  $("#todaycard").classList.toggle("hidden", !D.tp);
+  $("#todayplan").innerHTML = today.length ? today.map(item).join("") : `<div class="note" style="margin-top:6px">Inget planerat – vilodag 🌿</div>`;
+  const up = tp.filter(p=>p.date>todayIso).slice(0,10);
+  $("#upcard").classList.toggle("hidden", !D.tp);
+  $("#upcoming").innerHTML = up.length ? up.map(item).join("") : `<div class="note">Inga kommande pass i flödet.</div>`;
 }
 
 function renderPMC(days){

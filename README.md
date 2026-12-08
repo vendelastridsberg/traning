@@ -9,6 +9,7 @@ Hämtar min data från Garmin Connect (officiella Personal API) varje timme kl. 
 1. **Secrets:** Settings → Secrets and variables → Actions → New repository secret
    - `DATA_PASSWORD`: lösenordet jag låser upp sidan med (långt och unikt)
    - `GARMIN_API_KEY`: från connect.garmin.com (webben) → Inställningar → Personal API Key. Utan den visas exempeldata.
+   - `TP_ICAL_URL` (valfri): kalenderlänken från TrainingPeaks (Settings → Calendar sync / iCal). Kräver TrainingPeaks Premium. Ger planerade pass och veckoöversikt planerat mot genomfört.
 2. **Pages:** Settings → Pages → Source: **GitHub Actions**
 3. **Kör:** Actions → "Uppdatera träningsdata" → Run workflow
 4. Öppna sidan (länken under Settings → Pages), lås upp och lägg den på hemskärmen (Dela → Lägg till på hemskärmen).
