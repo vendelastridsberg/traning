@@ -240,6 +240,7 @@ def normalise(raw):
             "elev": a.get("elevationGain"),
             "vo2": a.get("vO2MaxValue"),
             "kcal": a.get("calories"),
+            "z": [round(a.get(f"hrTimeInZone_{i}") or 0) for i in range(1, 6)],
         })
     acts.sort(key=lambda x: x["start"], reverse=True)
 
@@ -299,7 +300,7 @@ def build(acts, daily, hrv, sleep, cycle, max_hr, rest_hr, demo):
     return {
         "generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "demo": demo, "maxHr": max_hr, "restHr": rest_hr,
-        "series": series, "weeks": weeks, "activities": acts[:80],
+        "series": series, "weeks": weeks, "activities": acts[:300],
         "ramp": ramp, "readiness": readiness, "cycle": cycle,
     }
 
@@ -479,7 +480,8 @@ def demo_data():
                          "power": round(175 * rnd.uniform(.9, 1.1)) if sport == "Cykel" else None, "np": None,
                          "load": load, "loadEst": False, "te": round(rnd.uniform(2.4, 4.2), 1), "teAn": round(rnd.uniform(0.3, 2.5), 1),
                          "elev": round(rnd.uniform(20, 600)) if sport in ("Cykel", "Löpning") else None,
-                         "vo2": round(52 + i / DAYS * 2 + rnd.uniform(-.4, .4), 1) if sport == "Löpning" else None, "kcal": round(dur2 / 60 * 10)})
+                         "vo2": round(52 + i / DAYS * 2 + rnd.uniform(-.4, .4), 1) if sport == "Löpning" else None, "kcal": round(dur2 / 60 * 10),
+                         "z": [round(dur2 * w) for w in ((.15, .55, .2, .08, .02) if (i + aid) % 3 else (.1, .35, .25, .22, .08))]})
         base = 62 + i / DAYS * 4
         hrv[d.isoformat()] = {"night": round(base + rnd.uniform(-9, 8) - fatigue / 60), "week": round(base),
                               "low": round(base - 7), "high": round(base + 8), "status": "BALANCED"}
