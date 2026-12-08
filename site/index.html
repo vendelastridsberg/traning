@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Träning">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Träning</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0b0f14;--panel:#121821;--panel2:#18202b;--line:#243041;--text:#eef2f7;--muted:#8b98a9;
+  --accent:#ff6a3d;--good:#34d399;--warn:#fbbf24;--bad:#f87171;
+  --sim:#38bdf8;--cykel:#a3e635;--lop:#fb923c;--styrka:#c084fc;--ovrigt:#94a3b8;--tri:#f472b6;
+  --r:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+header{padding:calc(18px + env(safe-area-inset-top)) 0 10px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+h1{font-size:28px;font-weight:800;letter-spacing:-.02em}
+.sub{color:var(--muted);font-size:13px}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+nav{position:sticky;top:0;z-index:10;background:rgba(11,15,20,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);margin:0 -16px;padding:8px 16px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav a{color:var(--muted);text-decoration:none;font-weight:600;font-size:14px;padding:7px 13px;border-radius:999px;white-space:nowrap}
+nav a.on{background:var(--panel2);color:var(--text)}
+section{padding-top:22px;scroll-margin-top:56px}
+h2{font-size:20px;font-weight:800;margin-bottom:12px;letter-spacing:-.01em}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(2,1fr)}
+@media(min-width:760px){.grid{grid-template-columns:repeat(4,1fr)}.grid.g3{grid-template-columns:repeat(3,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.card.wide{grid-column:1/-1}
+.label{color:var(--muted);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.big{font-size:30px;font-weight:800;letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums}
+.big small{font-size:14px;color:var(--muted);font-weight:600;margin-left:3px}
+.note{color:var(--muted);font-size:12.5px;margin-top:3px}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;margin-top:6px}
+.p-good{background:rgba(52,211,153,.15);color:var(--good)}.p-warn{background:rgba(251,191,36,.15);color:var(--warn)}.p-bad{background:rgba(248,113,113,.15);color:var(--bad)}.p-mute{background:var(--panel2);color:var(--muted)}
+.hero{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:center}
+@media(max-width:420px){.hero{grid-template-columns:120px 1fr}}
+.ring{position:relative;width:100%;aspect-ratio:1}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .v{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .v b{font-size:38px;font-weight:800;line-height:1}
+.ring .v span{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-top:4px}
+.reasons{list-style:none;display:grid;gap:6px;margin-top:8px}
+.reasons li{font-size:14px;padding-left:16px;position:relative}
+.reasons li:before{content:"";position:absolute;left:0;top:8px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.chart{position:relative;height:230px;margin-top:8px}
+.chart.tall{height:280px}
+.seg{display:inline-flex;background:var(--panel2);border-radius:999px;padding:3px;gap:2px}
+.seg button{background:none;border:0;color:var(--muted);font:inherit;font-size:12.5px;font-weight:700;padding:5px 11px;border-radius:999px;cursor:pointer}
+.seg button.on{background:var(--line);color:var(--text)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.acts{display:grid;gap:8px}
+.act{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer}
+.act .h{display:flex;gap:12px;align-items:center}
+.dot{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.act .t{flex:1;min-width:0}
+.act .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.act .t span{color:var(--muted);font-size:12.5px}
+.act .m{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.act .m span{display:block;color:var(--muted);font-size:12px;font-weight:600}
+.act .d{display:none;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.act.open .d{display:grid}
+.act .d div{font-size:12px;color:var(--muted)}.act .d div b{display:block;color:var(--text);font-size:15px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.banner{background:linear-gradient(135deg,rgba(255,106,61,.18),rgba(255,106,61,.05));border:1px solid rgba(255,106,61,.4);border-radius:var(--r);padding:14px;margin-top:12px;font-size:14px}
+.banner ol{margin:8px 0 0 18px;display:grid;gap:4px}
+.empty{color:var(--muted);font-size:13px;padding:30px 0;text-align:center}
+input{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px 13px;font:inherit;width:100%}
+#lock{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+#lock .card{max-width:360px;width:100%;padding:26px;text-align:center}
+#lock h1{margin:10px 0 4px}
+#lock form{display:grid;gap:10px;margin-top:18px}
+#lock label{display:flex;gap:8px;align-items:center;justify-content:center;font-size:13px;color:var(--muted)}
+#lock label input{width:auto}
+.err{color:var(--bad);font-size:13px;min-height:18px}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:34px}
+.hidden{display:none!important}
+.count{display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+.linkish{background:none;border:0;color:var(--muted);font:inherit;font-size:12.5px;text-decoration:underline;cursor:pointer;margin-top:6px}
+</style>
+</head>
+<body>
+
+<div id="lock">
+  <div class="card">
+    <div style="font-size:40px">🔒</div>
+    <h1>Träning</h1>
+    <p class="sub">Din data är krypterad. Lås upp med ditt lösenord.</p>
+    <form id="lockform">
+      <input id="pw" type="password" placeholder="Lösenord" autocomplete="current-password" required>
+      <label><input id="remember" type="checkbox" checked> Kom ihåg på den här enheten</label>
+      <button class="btn primary" type="submit">Lås upp</button>
+      <div class="err" id="err"></div>
+    </form>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+<div class="wrap">
+  <header>
+    <div class="top">
+      <div>
+        <h1 id="hello">Hej Vendela</h1>
+        <div class="sub" id="updated"></div>
+      </div>
+      <a class="btn" id="refresh" target="_blank" rel="noopener">↻ Hämta nu</a>
+    </div>
+    <div id="demo" class="banner hidden">
+      <b>Exempeldata</b>: lägg in din Garmin-nyckel för att se din riktiga data.
+      <ol>
+        <li>Gå till connect.garmin.com på webben → Inställningar → Personal API Key och skapa en nyckel.</li>
+        <li>I GitHub-repot: Settings → Secrets and variables → Actions → New repository secret, med namnet <b>GARMIN_API_KEY</b>.</li>
+        <li>Tryck "Hämta nu" ovan och sedan "Run workflow".</li>
+      </ol>
+    </div>
+  </header>
+  <nav id="nav">
+    <a href="#idag" class="on">Idag</a><a href="#belastning">Belastning</a><a href="#aterhamtning">Återhämtning</a><a href="#pass">Pass</a><a href="#utveckling">Utveckling</a>
+  </nav>
+
+  <section id="idag">
+    <div class="card hero">
+      <div class="ring">
+        <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" stroke="#243041" stroke-width="11" fill="none"/>
+          <circle id="ringc" cx="60" cy="60" r="52" stroke="var(--good)" stroke-width="11" fill="none" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" style="transition:stroke-dashoffset 1s ease"/></svg>
+        <div class="v"><b id="rscore">–</b><span>Dagsform</span></div>
+      </div>
+      <div>
+        <div class="label">Så ser kroppen ut idag</div>
+        <ul class="reasons" id="reasons"></ul>
+      </div>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <div class="card"><div class="label">Sömn i natt</div><div class="big" id="k-sleep">–</div><div class="note" id="k-sleep-n"></div></div>
+      <div class="card"><div class="label">HRV i natt</div><div class="big" id="k-hrv">–</div><div id="k-hrv-n"></div></div>
+      <div class="card"><div class="label">Vilopuls</div><div class="big" id="k-rhr">–</div><div class="note" id="k-rhr-n"></div></div>
+      <div class="card"><div class="label">Body Battery</div><div class="big" id="k-bb">–</div><div class="note" id="k-bb-n"></div></div>
+      <div class="card"><div class="label">Form (TSB)</div><div class="big" id="k-tsb">–</div><div id="k-tsb-n"></div></div>
+      <div class="card"><div class="label">Fitness (CTL)</div><div class="big" id="k-ctl">–</div><div class="note" id="k-ctl-n"></div></div>
+      <div class="card" id="cyclecard"><div class="label">Cykel</div><div class="big" id="k-cyc">–</div><div class="note" id="k-cyc-n"></div><button class="linkish" id="hidecycle">Dölj kortet</button></div>
+      <div class="card" id="racecard"><div class="label" id="racename">Ironman 2027</div><div class="big" id="k-race">–</div><div class="note" id="k-race-n"></div><button class="linkish" id="setrace">Ändra lopp och datum</button></div>
+    </div>
+    <button class="linkish hidden" id="showcycle">Visa cykelkortet igen</button>
+  </section>
+
+  <section id="belastning">
+    <h2>Belastning</h2>
+    <div class="card">
+      <div class="row"><div class="label">Fitness, trötthet och form</div>
+        <div class="seg" id="range"><button data-d="30">30 d</button><button data-d="90" class="on">90 d</button><button data-d="120">120 d</button></div></div>
+      <div class="chart tall"><canvas id="c-pmc"></canvas></div>
+      <div class="legend"><span><i style="background:#38bdf8"></i>Fitness (CTL)</span><span><i style="background:#f472b6"></i>Trötthet (ATL)</span><span><i style="background:#fbbf24"></i>Form (TSB)</span><span><i style="background:#334155"></i>Dagsbelastning</span></div>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <div class="card"><div class="label">Ökningstakt</div><div class="big" id="k-ramp">–</div><div id="k-ramp-n"></div></div>
+      <div class="card"><div class="label">Den här veckan</div><div class="big" id="k-wk">–</div><div class="note" id="k-wk-n"></div></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="label">Timmar per vecka och sport</div>
+      <div class="chart"><canvas id="c-weeks"></canvas></div>
+    </div>
+  </section>
+
+  <section id="aterhamtning">
+    <h2>Återhämtning</h2>
+    <div class="card">
+      <div class="row"><div class="label">HRV mot ditt normalspann</div>
+        <div class="seg" id="overlay"><button class="on" data-o="0">HRV</button><button data-o="1">+ belastning</button></div></div>
+      <div class="chart"><canvas id="c-hrv"></canvas></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="label">Sömn senaste 30 nätterna</div>
+      <div class="chart"><canvas id="c-sleep"></canvas></div>
+      <div class="legend"><span><i style="background:#6366f1"></i>Djupsömn</span><span><i style="background:#38bdf8"></i>REM</span><span><i style="background:#334155"></i>Lätt</span><span><i style="background:#fbbf24"></i>Sömnpoäng</span></div>
+    </div>
+    <div class="grid" style="margin-top:12px;grid-template-columns:1fr">
+      <div class="card"><div class="label">Vilopuls och stress</div><div class="chart"><canvas id="c-rhr"></canvas></div></div>
+      <div class="card"><div class="label">Body Battery (lägsta–högsta)</div><div class="chart"><canvas id="c-bb"></canvas></div></div>
+    </div>
+  </section>
+
+  <section id="pass">
+    <h2>Pass</h2>
+    <div class="row" style="margin-bottom:10px"><div class="seg" id="sportf"></div></div>
+    <div class="acts" id="acts"></div>
+    <button class="btn" id="more" style="margin-top:10px;width:100%">Visa fler</button>
+  </section>
+
+  <section id="utveckling">
+    <h2>Utveckling</h2>
+    <div class="card"><div class="label">VO2max (från löppass)</div><div class="chart"><canvas id="c-vo2"></canvas></div></div>
+    <div class="card" style="margin-top:12px"><div class="label">Löpeffektivitet</div><div class="note">Meter per pulsslag i lugna löppass. Uppåt = du springer fortare på samma puls.</div><div class="chart"><canvas id="c-eff"></canvas></div></div>
+    <div class="card" style="margin-top:12px"><div class="label">Cykeleffektivitet</div><div class="note">Watt per pulsslag (eller km/h om watt saknas).</div><div class="chart"><canvas id="c-beff"></canvas></div></div>
+    <div class="grid g3" style="margin-top:12px" id="pbs"></div>
+  </section>
+
+  <footer>Data från Garmin Connect Personal API · krypterad med ditt lösenord<br><button class="linkish" id="logout">Lås sidan</button></footer>
+</div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const SPORTS = {"Sim":{c:"#38bdf8",i:"🏊"},"Cykel":{c:"#a3e635",i:"🚴"},"Löpning":{c:"#fb923c",i:"🏃"},"Styrka":{c:"#c084fc",i:"🏋️"},"Triathlon":{c:"#f472b6",i:"🔱"},"Övrigt":{c:"#94a3b8",i:"⚡"}};
+const store = {get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const fmtD = (d, o={weekday:"short",day:"numeric",month:"short"}) => new Date(d+"T12:00:00").toLocaleDateString("sv-SE",o);
+const hm = s => { const h=Math.floor(s/3600), m=Math.round(s%3600/60); return h? `${h} h ${m} min` : `${m} min`; };
+const num = (v,d=0) => v==null||isNaN(v) ? "–" : Number(v).toLocaleString("sv-SE",{maximumFractionDigits:d,minimumFractionDigits:d});
+let D, charts = {};
+
+// ---------- upplåsning
+async function decrypt(pw){
+  const r = await fetch("data.enc.json?t="+Date.now(), {cache:"no-store"});
+  if(!r.ok) throw new Error("nodata");
+  const e = await r.json();
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(e.salt),iterations:e.iter,hash:"SHA-256"}, base, {name:"AES-GCM",length:256}, false, ["decrypt"]);
+  const pt = await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(e.iv)}, key, b64(e.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function unlock(pw, remember){
+  try{
+    D = await decrypt(pw);
+    if(remember) store.set("tr_pw", pw);
+    $("#lock").classList.add("hidden"); $("#app").classList.remove("hidden");
+    render();
+  }catch(e){
+    store.del("tr_pw");
+    $("#err").textContent = e.message==="nodata" ? "Ingen data ännu – kör uppdateringen i GitHub först." : "Fel lösenord.";
+  }
+}
+$("#lockform").onsubmit = e => { e.preventDefault(); $("#err").textContent="Låser upp…"; unlock($("#pw").value, $("#remember").checked); };
+$("#logout").onclick = () => { store.del("tr_pw"); location.reload(); };
+const saved = store.get("tr_pw"); if(saved) unlock(saved, true);
+
+// GitHub-länk för "Hämta nu"
+(function(){ const h=location.hostname.split(".")[0], p=location.pathname.split("/").filter(Boolean)[0]||"";
+  $("#refresh").href = h && p ? `https://github.com/${h}/${p}/actions/workflows/update.yml` : "https://github.com"; })();
+
+// ---------- diagramstil
+Chart.defaults.color = "#8b98a9"; Chart.defaults.font.family = getComputedStyle(document.body).fontFamily; Chart.defaults.font.size = 11;
+Chart.defaults.borderColor = "#1c2633"; Chart.defaults.plugins.legend.display = false;
+Chart.defaults.plugins.tooltip.backgroundColor = "#0b0f14"; Chart.defaults.plugins.tooltip.borderColor = "#243041"; Chart.defaults.plugins.tooltip.borderWidth = 1;
+Chart.defaults.plugins.tooltip.padding = 10; Chart.defaults.maintainAspectRatio = false; Chart.defaults.interaction = {mode:"index",intersect:false};
+Chart.defaults.elements.point.radius = 0; Chart.defaults.elements.point.hoverRadius = 4; Chart.defaults.elements.line.tension = .3; Chart.defaults.elements.line.borderWidth = 2;
+const xTicks = {maxTicksLimit:6, maxRotation:0};
+function mk(id, cfg){ charts[id]?.destroy(); charts[id] = new Chart($(id), cfg); }
+
+// ---------- rendering
+function render(){
+  const S = D.series, t = S[S.length-1];
+  const last = (k,n=3) => { for(let i=S.length-1;i>=Math.max(0,S.length-n);i--) if(S[i][k]!=null) return S[i][k]; return null; };
+  const avg = a => { a=a.filter(v=>v!=null); return a.length? a.reduce((x,y)=>x+y,0)/a.length : null; };
+  const gen = new Date(D.generated);
+  $("#updated").textContent = "Senast uppdaterad " + gen.toLocaleString("sv-SE",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+  const h = new Date().getHours(); $("#hello").textContent = (h<10?"God morgon":h<18?"Hej":"God kväll") + " Vendela";
+  $("#demo").classList.toggle("hidden", !D.demo);
+
+  // Dagsform
+  const sc = D.readiness?.score;
+  $("#rscore").textContent = sc ?? "–";
+  const col = sc==null? "#8b98a9" : sc>=70? "var(--good)" : sc>=45? "var(--warn)" : "var(--bad)";
+  $("#ringc").style.stroke = col;
+  requestAnimationFrame(()=> $("#ringc").style.strokeDashoffset = 326.7*(1-(sc||0)/100));
+  $("#reasons").innerHTML = (D.readiness?.reasons?.length ? D.readiness.reasons : ["Inte tillräckligt med data än"]).map(r=>`<li>${r}</li>`).join("");
+
+  // Nyckeltal
+  const sh = last("sleepH",2), ss = last("sleepScore",2);
+  $("#k-sleep").innerHTML = sh!=null ? `${Math.floor(sh)}<small>h</small> ${Math.round(sh%1*60)}<small>min</small>` : "–";
+  $("#k-sleep-n").textContent = ss!=null ? `Sömnpoäng ${ss}` : "";
+  const hv = last("hrv",2), lo = last("hrvLow",7), hi = last("hrvHigh",7);
+  $("#k-hrv").innerHTML = hv!=null ? `${hv}<small>ms</small>` : "–";
+  $("#k-hrv-n").innerHTML = hv==null||lo==null ? "" : hv<lo ? `<span class="pill p-bad">Under normalspann</span>` : hv>hi ? `<span class="pill p-warn">Över normalspann</span>` : `<span class="pill p-good">Normalt (${lo}–${hi})</span>`;
+  const rh = last("rhr",2), rh7 = avg(S.slice(-8,-1).map(r=>r.rhr));
+  $("#k-rhr").innerHTML = rh!=null ? `${rh}<small>bpm</small>` : "–";
+  $("#k-rhr-n").textContent = rh!=null&&rh7 ? `7-dagarssnitt ${num(rh7)} bpm` : "";
+  const bh = last("bbHigh",2), bl = last("bbLow",2);
+  $("#k-bb").innerHTML = bh!=null ? `${bh}<small>max</small>` : "–";
+  $("#k-bb-n").textContent = bl!=null ? `Lägst ${bl} igår` : "";
+  const tsb = t.tsb;
+  $("#k-tsb").textContent = (tsb>0?"+":"") + num(tsb);
+  $("#k-tsb-n").innerHTML = tsb>5 ? `<span class="pill p-good">Färsk</span>` : tsb>=-10 ? `<span class="pill p-mute">Neutral</span>` : tsb>=-30 ? `<span class="pill p-warn">Optimal träning</span>` : `<span class="pill p-bad">Hög risk</span>`;
+  $("#k-ctl").textContent = num(t.ctl);
+  $("#k-ctl-n").textContent = `Trötthet (ATL) ${num(t.atl)}`;
+
+  // Menscykel
+  const hideC = store.get("tr_hidecycle")==="1";
+  if(D.cycle && !hideC){ $("#k-cyc").innerHTML = D.cycle.day ? `Dag ${D.cycle.day}` : "–"; $("#k-cyc-n").textContent = [D.cycle.phase, D.cycle.length?`cykel ${D.cycle.length} d`:""].filter(Boolean).join(" · "); }
+  $("#cyclecard").classList.toggle("hidden", !D.cycle || hideC);
+  $("#showcycle").classList.toggle("hidden", !(D.cycle && hideC));
+  $("#hidecycle").onclick = ()=>{ store.set("tr_hidecycle","1"); render(); };
+  $("#showcycle").onclick = ()=>{ store.del("tr_hidecycle"); render(); };
+
+  // Nedräkning
+  const rd = store.get("tr_racedate"), rn = store.get("tr_racename") || "Ironman 2027";
+  $("#racename").textContent = rn;
+  if(rd){ const days = Math.ceil((new Date(rd+"T07:00:00") - new Date())/864e5);
+    $("#k-race").innerHTML = days>=0 ? `${days}<small>dagar</small>` : "Klart! 🎉"; $("#k-race-n").textContent = fmtD(rd,{day:"numeric",month:"long",year:"numeric"}) + (days>0?` · ${Math.floor(days/7)} veckor`:""); }
+  else { $("#k-race").textContent = "?"; $("#k-race-n").textContent = "Lägg in datum för ditt lopp"; }
+  $("#setrace").onclick = ()=>{ const n = prompt("Vilket lopp?", rn); if(n===null) return; const d = prompt("Datum (ÅÅÅÅ-MM-DD)", rd||"2027-"); if(d && /^\d{4}-\d{2}-\d{2}$/.test(d)){ store.set("tr_racename", n||"Ironman 2027"); store.set("tr_racedate", d); render(); } else if(d) alert("Skriv datumet som ÅÅÅÅ-MM-DD"); };
+
+  // Ramp + vecka
+  const r = D.ramp;
+  $("#k-ramp").innerHTML = r==null? "–" : `${r>0?"+":""}${num(r,1)}<small>CTL/v</small>`;
+  $("#k-ramp-n").innerHTML = r==null? "" : r>7 ? `<span class="pill p-bad">Snabbt – skaderisk</span>` : r>3 ? `<span class="pill p-warn">Stadig uppbyggnad</span>` : r>=-2 ? `<span class="pill p-good">Stabilt</span>` : `<span class="pill p-mute">Nedtrappning/vila</span>`;
+  const W = D.weeks, tw = W[W.length-1], lw = W[W.length-2];
+  const hrs = w => Object.values(w.hours).reduce((a,b)=>a+b,0);
+  $("#k-wk").innerHTML = `${num(hrs(tw),1)}<small>h</small>`;
+  $("#k-wk-n").textContent = `Förra veckan ${num(hrs(lw),1)} h · belastning ${tw.load} (${lw.load})`;
+
+  renderPMC(90); renderWeeks(); renderHRV(false); renderSleep(); renderRHR(); renderActs(); renderDev();
+}
+
+function renderPMC(days){
+  const S = D.series.slice(-days), L = S.map(r=>fmtD(r.d,{day:"numeric",month:"short"}));
+  mk("#c-pmc",{data:{labels:L,datasets:[
+    {type:"bar",data:S.map(r=>r.load),backgroundColor:"#334155",yAxisID:"y1",order:4,borderRadius:2},
+    {type:"line",label:"Fitness",data:S.map(r=>r.ctl),borderColor:"#38bdf8",backgroundColor:"rgba(56,189,248,.12)",fill:true,order:1},
+    {type:"line",label:"Trötthet",data:S.map(r=>r.atl),borderColor:"#f472b6",order:2,borderWidth:1.5},
+    {type:"line",label:"Form",data:S.map(r=>r.tsb),borderColor:"#fbbf24",order:3,borderDash:[4,3],borderWidth:1.5}]},
+    options:{scales:{x:{ticks:xTicks,grid:{display:false}},y:{position:"left"},y1:{position:"right",grid:{display:false},ticks:{display:false}}}}});
+}
+document.querySelectorAll("#range button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#range button").forEach(x=>x.classList.toggle("on",x===b)); renderPMC(+b.dataset.d);});
+
+function renderWeeks(){
+  const W = D.weeks;
+  const used = Object.keys(SPORTS).filter(s=>W.some(w=>w.hours[s]));
+  mk("#c-weeks",{type:"bar",data:{labels:W.map(w=>"v."+isoWeek(w.week)),datasets:used.map(s=>({label:s,data:W.map(w=>w.hours[s]||0),backgroundColor:SPORTS[s].c,borderRadius:3}))},
+    options:{plugins:{legend:{display:true,position:"bottom",labels:{boxWidth:10,boxHeight:10,useBorderRadius:true,borderRadius:3}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${num(c.raw,1)} h`}}},scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,title:{display:true,text:"timmar"}}}}});
+}
+function isoWeek(d){ const x=new Date(d+"T12:00:00"); x.setDate(x.getDate()+3-(x.getDay()+6)%7); const w1=new Date(x.getFullYear(),0,4); return 1+Math.round(((x-w1)/864e5-3+(w1.getDay()+6)%7)/7); }
+
+function renderHRV(withLoad){
+  const S = D.series.slice(-60), L = S.map(r=>fmtD(r.d,{day:"numeric",month:"short"}));
+  const ds = [
+    {type:"line",data:S.map(r=>r.hrvHigh),borderColor:"transparent",backgroundColor:"rgba(52,211,153,.12)",fill:"+1",order:5},
+    {type:"line",data:S.map(r=>r.hrvLow),borderColor:"transparent",fill:false,order:5},
+    {type:"line",label:"HRV",data:S.map(r=>r.hrv),borderColor:"#34d399",pointRadius:2,pointBackgroundColor:"#34d399",order:1,spanGaps:true},
+    {type:"line",label:"7-d snitt",data:S.map(r=>r.hrvWeek),borderColor:"#eef2f7",borderWidth:1.5,borderDash:[4,3],order:2,spanGaps:true}];
+  if(withLoad) ds.push({type:"bar",label:"Belastning",data:S.map(r=>r.load),backgroundColor:"rgba(251,146,60,.35)",yAxisID:"y1",order:6,borderRadius:2});
+  mk("#c-hrv",{data:{labels:L,datasets:ds},options:{plugins:{tooltip:{filter:i=>i.datasetIndex>1}},scales:{x:{ticks:xTicks,grid:{display:false}},y:{title:{display:true,text:"ms"}},y1:{display:withLoad,position:"right",grid:{display:false}}}}});
+}
+document.querySelectorAll("#overlay button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#overlay button").forEach(x=>x.classList.toggle("on",x===b)); renderHRV(b.dataset.o==="1");});
+
+function renderSleep(){
+  const S = D.series.slice(-30), L = S.map(r=>fmtD(r.d,{day:"numeric",month:"short"}));
+  mk("#c-sleep",{data:{labels:L,datasets:[
+    {type:"bar",label:"Djup",data:S.map(r=>r.deep),backgroundColor:"#6366f1",stack:"s"},
+    {type:"bar",label:"REM",data:S.map(r=>r.rem),backgroundColor:"#38bdf8",stack:"s"},
+    {type:"bar",label:"Lätt",data:S.map(r=>r.light||(r.sleepH!=null?r.sleepH-(r.deep||0)-(r.rem||0):null)),backgroundColor:"#334155",stack:"s",borderRadius:3},
+    {type:"line",label:"Poäng",data:S.map(r=>r.sleepScore),borderColor:"#fbbf24",yAxisID:"y1",pointRadius:2,pointBackgroundColor:"#fbbf24",spanGaps:true}]},
+    options:{plugins:{tooltip:{callbacks:{label:c=>c.dataset.label==="Poäng"?`Poäng: ${c.raw}`:`${c.dataset.label}: ${hm((c.raw||0)*3600)}`}}},scales:{x:{stacked:true,ticks:xTicks,grid:{display:false}},y:{stacked:true,title:{display:true,text:"timmar"}},y1:{position:"right",min:0,max:100,grid:{display:false}}}}});
+}
+
+function renderRHR(){
+  const S = D.series.slice(-60), L = S.map(r=>fmtD(r.d,{day:"numeric",month:"short"}));
+  mk("#c-rhr",{type:"line",data:{labels:L,datasets:[
+    {label:"Vilopuls",data:S.map(r=>r.rhr),borderColor:"#f87171",spanGaps:true},
+    {label:"Stress",data:S.map(r=>r.stress),borderColor:"#94a3b8",borderWidth:1.5,yAxisID:"y1",spanGaps:true}]},
+    options:{plugins:{legend:{display:true,position:"bottom",labels:{boxWidth:10,boxHeight:2}}},scales:{x:{ticks:xTicks,grid:{display:false}},y:{title:{display:true,text:"bpm"}},y1:{position:"right",grid:{display:false},min:0,max:100}}}});
+  const B = D.series.slice(-30);
+  mk("#c-bb",{type:"bar",data:{labels:B.map(r=>fmtD(r.d,{day:"numeric",month:"short"})),datasets:[
+    {label:"Body Battery",data:B.map(r=>r.bbLow!=null&&r.bbHigh!=null?[r.bbLow,r.bbHigh]:null),backgroundColor:"rgba(56,189,248,.55)",borderRadius:6,borderSkipped:false}]},
+    options:{plugins:{tooltip:{callbacks:{label:c=>c.raw?`${c.raw[0]} → ${c.raw[1]}`:""}}},scales:{x:{ticks:xTicks,grid:{display:false}},y:{min:0,max:100}}}});
+}
+
+// ---------- pass
+let filter = "Alla", shown = 15;
+function paceStr(a){
+  if(!a.speed || !a.dist) return "";
+  if(a.sport==="Löpning"){ const s=1000/a.speed; return `${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,"0")} /km`; }
+  if(a.sport==="Sim"){ const s=100/a.speed; return `${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,"0")} /100 m`; }
+  return `${num(a.speed*3.6,1)} km/h`;
+}
+function distStr(a){ return !a.dist ? "" : a.sport==="Sim" ? `${num(a.dist)} m` : `${num(a.dist/1000,1)} km`; }
+function renderActs(){
+  const sports = ["Alla", ...Object.keys(SPORTS).filter(s=>D.activities.some(a=>a.sport===s))];
+  $("#sportf").innerHTML = sports.map(s=>`<button class="${s===filter?"on":""}">${s}</button>`).join("");
+  $("#sportf").querySelectorAll("button").forEach(b=>b.onclick=()=>{filter=b.textContent; shown=15; renderActs();});
+  const list = D.activities.filter(a=>filter==="Alla"||a.sport===filter);
+  if(!list.length){ $("#acts").innerHTML = `<div class="empty">Inga pass än</div>`; $("#more").classList.add("hidden"); return; }
+  $("#acts").innerHTML = list.slice(0,shown).map(a=>{ const sp=SPORTS[a.sport]||SPORTS["Övrigt"];
+    const det = [["Tid",hm(a.dur)],["Distans",distStr(a)||"–"],["Tempo",paceStr(a)||"–"],["Snittpuls",a.hr?a.hr+" bpm":"–"],["Maxpuls",a.maxHr?a.maxHr+" bpm":"–"],
+      ["Watt",a.power?a.power+" W"+(a.np?` (NP ${a.np})`:""):"–"],["Belastning",a.load+(a.loadEst?" (uppsk.)":"")],["Träningseffekt",a.te!=null?`${num(a.te,1)} aerob${a.teAn!=null?` · ${num(a.teAn,1)} anaerob`:""}`:"–"],
+      ["Höjdmeter",a.elev!=null?num(a.elev)+" m":"–"],["Kalorier",a.kcal?num(a.kcal)+" kcal":"–"],["VO2max",a.vo2??"–"]];
+    return `<div class="act"><div class="h"><div class="dot" style="background:${sp.c}22">${sp.i}</div>
+      <div class="t"><b>${esc(a.name)}</b><span>${fmtD(a.date)} · ${a.start.slice(11,16)} · ${hm(a.dur)}</span></div>
+      <div class="m">${distStr(a)||a.load}<span>${paceStr(a)||(a.hr?a.hr+" bpm":"")}</span></div></div>
+      <div class="d">${det.map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join("")}</div></div>`; }).join("");
+  $("#acts").querySelectorAll(".act").forEach(el=>el.onclick=()=>el.classList.toggle("open"));
+  $("#more").classList.toggle("hidden", shown>=list.length);
+  $("#more").onclick = ()=>{ shown+=15; renderActs(); };
+}
+const esc = s => String(s??"").replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ---------- utveckling
+function renderDev(){
+  const A = [...D.activities].reverse();
+  const vo2 = A.filter(a=>a.vo2);
+  mk("#c-vo2",{type:"line",data:{labels:vo2.map(a=>fmtD(a.date,{day:"numeric",month:"short"})),datasets:[{data:vo2.map(a=>a.vo2),borderColor:"#fb923c",pointRadius:2,pointBackgroundColor:"#fb923c"}]},options:{scales:{x:{ticks:xTicks,grid:{display:false}}}}});
+  const maxHr = D.maxHr || 190;
+  const easy = A.filter(a=>a.sport==="Löpning"&&a.speed&&a.hr&&a.hr<maxHr*0.82&&a.dur>1200);
+  mk("#c-eff",{type:"line",data:{labels:easy.map(a=>fmtD(a.date,{day:"numeric",month:"short"})),datasets:[{data:easy.map(a=>+(a.speed*60/a.hr).toFixed(2)),borderColor:"#fb923c",pointRadius:3,pointBackgroundColor:"#fb923c",showLine:true,tension:.4}]},
+    options:{plugins:{tooltip:{callbacks:{label:c=>`${c.raw} m per slag · ${paceStr(easy[c.dataIndex])} @ ${easy[c.dataIndex].hr} bpm`}}},scales:{x:{ticks:xTicks,grid:{display:false}}}}});
+  const bikes = A.filter(a=>a.sport==="Cykel"&&a.hr&&(a.power||a.speed)&&a.dur>1800);
+  const usesW = bikes.some(a=>a.power);
+  const bk = usesW ? bikes.filter(a=>a.power) : bikes;
+  mk("#c-beff",{type:"line",data:{labels:bk.map(a=>fmtD(a.date,{day:"numeric",month:"short"})),datasets:[{data:bk.map(a=>+((usesW?a.power:a.speed*3.6)/a.hr).toFixed(2)),borderColor:"#a3e635",pointRadius:3,pointBackgroundColor:"#a3e635",tension:.4}]},
+    options:{plugins:{tooltip:{callbacks:{label:c=>`${c.raw} ${usesW?"W":"km/h"} per slag`}}},scales:{x:{ticks:xTicks,grid:{display:false}}}}});
+  // Bästa på 120 dagar
+  const best = (sp, f, lbl) => { const xs=A.filter(a=>a.sport===sp&&f(a)!=null); if(!xs.length) return null; const b=xs.reduce((m,a)=>f(a)>f(m)?a:m); return {lbl, a:b}; };
+  const P = [best("Löpning",a=>a.dist||null,"Längsta löppass"),best("Cykel",a=>a.dist||null,"Längsta cykelpass"),best("Sim",a=>a.dist||null,"Längsta simpass"),
+    best("Löpning",a=>a.dist>=5000&&a.speed?a.speed:null,"Snabbaste löptempo (5 km+)"),best("Cykel",a=>a.np||a.power||null,"Högsta watt (cykel)"),best("Sim",a=>a.dist>=1000&&a.speed?a.speed:null,"Snabbaste simtempo (1000 m+)")].filter(Boolean);
+  $("#pbs").innerHTML = P.map(({lbl,a})=>`<div class="card"><div class="label">${lbl}</div><div class="big" style="font-size:22px">${lbl.includes("watt")?(a.np||a.power)+"<small>W</small>":lbl.includes("tempo")?paceStr(a):distStr(a)}</div><div class="note">${fmtD(a.date)} · ${esc(a.name)}</div></div>`).join("") || `<div class="empty">Inga rekord än</div>`;
+}
+
+// ---------- nav-markering
+const secs = [...document.querySelectorAll("section")];
+addEventListener("scroll", ()=>{ let cur = secs[0].id; secs.forEach(s=>{ if(s.getBoundingClientRect().top < 120) cur = s.id; });
+  document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on", a.getAttribute("href")==="#"+cur)); }, {passive:true});
+</script>
+</body>
+</html>
