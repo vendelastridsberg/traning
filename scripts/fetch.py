@@ -65,6 +65,7 @@ def find_daily(obj, out=None):
     if isinstance(obj, dict):
         if any(k in obj for k in ("calendarDate", "summaryDate", "date")) and len(obj) > 2:
             out.append(obj)
+            return out  # gå inte ner i nästlade poster (t.ex. tupplurar)
         for v in obj.values():
             if isinstance(v, (dict, list)):
                 find_daily(v, out)
@@ -109,6 +110,8 @@ def fetch_real(key):
             break
         start += 100
     log(f"Pass: {len(raw['activities'])}")
+    if raw["activities"]:
+        log("  pass-fält: " + ", ".join(sorted(raw["activities"][0].keys())))
 
     for a, b in chunks(START, TODAY, 28):
         raw["hrv"] += find_daily(g.get(f"/hrv-service/hrv/daily/{a}/{b}"))
@@ -119,7 +122,12 @@ def fetch_real(key):
     raw["cycle"] = g.get(f"/periodichealth-service/menstrualcycle/dayview/{TODAY}?todayDate={TODAY}")
     for k in ("hrv", "sleep", "daily"):
         keys = sorted(set().union(*[set(x.keys()) for x in raw[k]])) if raw[k] else []
-        log(f"{k}: {len(raw[k])} poster, fält: {', '.join(keys[:25])}")
+        log(f"{k}: {len(raw[k])} poster, fält: {', '.join(keys)}")
+        # Struktur för nästlade fält (bara namn, aldrig värden)
+        for x in raw[k][-1:]:
+            for kk, vv in x.items():
+                if isinstance(vv, dict):
+                    log(f"  {k}.{kk}: {', '.join(sorted(vv.keys()))}")
     return normalise(raw)
 
 # ---------------------------------------------------------------- normalisering
